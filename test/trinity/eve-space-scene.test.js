@@ -14,8 +14,15 @@ import {
   Tr2RenderContext
 } from "../../npm/dist/trinity/index.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
+import { Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/core/context/Tr2RenderContext.js";
 
 const EPSILON = 1e-4;
+
+/** EveSpaceScene.Update skips a second call in one recording frame (EveSpaceScene.cpp:472-479); a presented frame ends it. */
+function NextFrame()
+{
+  Tr2RenderContext_GetMainThreadRenderContext().Present();
+}
 
 
 class TestBallpark extends IEveBallpark
@@ -52,15 +59,35 @@ test("EveSpaceScene.Update stamps the scene-owned frame context", () =>
   assert.equal(scene.updateContext.GetDeltaT(), 0, "no deltaT on the first stamped frame");
   assert.equal(scene.updateTime, 25_000_000);
 
+  NextFrame();
   scene.Update(0, 27_500_000);
   assert.equal(scene.updateContext.GetTime(), 27_500_000);
   assertClose(scene.updateContext.GetDeltaT(), 0.25, "deltaT from the second frame");
 
   // m_update guard: nothing advances when update is off.
   scene.update = false;
+  NextFrame();
   scene.Update(0, 90_000_000);
   assert.equal(scene.updateContext.GetTime(), 27_500_000);
   assert.equal(scene.updateTime, 27_500_000);
+});
+
+test("EveSpaceScene.Update does nothing more on a second call in the same recording frame (cpp:472-479)", () =>
+{
+  const scene = new EveSpaceScene();
+  let postProcessUpdates = 0;
+  scene.UpdatePostProcessAttributes = () => postProcessUpdates++;
+
+  NextFrame();
+  scene.Update(0, 30_000_000);
+  assert.equal(postProcessUpdates, 1);
+  scene.Update(0, 32_500_000);
+  assert.equal(scene.updateContext.GetTime(), 30_000_000, "the second call does not stamp the context");
+  assert.equal(postProcessUpdates, 2, "but the post-process attributes are still refreshed");
+
+  NextFrame();
+  scene.Update(0, 32_500_000);
+  assert.equal(scene.updateContext.GetTime(), 32_500_000);
 });
 
 test("EveSpaceScene script helpers preserve Carbon's direct scene contracts", () =>
@@ -211,6 +238,7 @@ test("EveSpaceScene.Update tracks the origin and the sun direction", () =>
   assertClose(scene.sunDirection[2], -1, "sunDirection.z");
 
   scene.ballpark.referencePoint = [103, 0, 0];
+  NextFrame();
   scene.Update(0, 2);
   // Second frame: shift = -(originNow - origin). (Loose zero compare: the
   // negation produces -0 on unchanged axes.)

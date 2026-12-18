@@ -971,8 +971,7 @@ export class EveSpaceScene extends ITr2Scene
    * (cpp:584) and finally reads the sun direction from the sun ball
    * (cpp:589-596).
    *
-   * Adapted - deferred vs Carbon: the recording-frame dedup fast path,
-   * frustum/threshold/LOD/raytracing stamping (now the driver's job via
+   * Adapted - deferred vs Carbon: frustum/threshold/LOD/raytracing stamping (now the driver's job via
    * StampFrameContext, called BEFORE Update), and main-thread action flush (N/A).
    *
    * @adapted sunBall is notOwned: a ball that ended with the object it moves reads as none (Carbon's keeps it)
@@ -988,7 +987,16 @@ export class EveSpaceScene extends ITr2Scene
       // Carbon cpp:441-444, first thing: fence the rings by the main-thread
       // context's frames, so uploads the GPU has finished with are reclaimed.
       const mainContext = Tr2RenderContext_GetMainThreadRenderContext();
-      Tr2RingBuffer.setInstanceFrameNumbers(mainContext.GetRecordingFrameNumber(), mainContext.GetRenderedFrameNumber());
+      const frame = mainContext.GetRecordingFrameNumber();
+      Tr2RingBuffer.setInstanceFrameNumbers(frame, mainContext.GetRenderedFrameNumber());
+
+      if (frame === this._lastUpdateFrame)
+      {
+        // Carbon cpp:472-478: already updated this frame, but another render driver may have changed the post-process settings since.
+        this.UpdatePostProcessAttributes();
+        return;
+      }
+      this._lastUpdateFrame = frame;
 
       if (!this.update)
       {
@@ -1162,6 +1170,9 @@ export class EveSpaceScene extends ITr2Scene
   _pickDepthBuffer = new Tr2TextureAL();
   /** @carbon */
   _pickingBatches = new TriRenderBatchAccumulator(DefaultKeyGenerator);
+
+  /** m_lastUpdateFrame (EveSpaceScene.h:716): the recording frame of the last Update. */
+  _lastUpdateFrame = Infinity;
 
   /** Explicit native destruction cannot be followed by another picking submission. */
   _destroyed = false;
