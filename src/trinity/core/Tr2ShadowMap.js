@@ -277,7 +277,7 @@ export class Tr2ShadowMap extends INotify
    *
    * Quirk (Tr2ShadowMap.cpp:26-57, :91; Carbon known defect CE-380): the constructor leaves `SplitInfo.x` at 0, and only
    * a Setup that changes size or count, or OnModified, writes the split count. The scene's map is made with no Setup
-   * (EveSpaceSceneRenderDriver.cpp:260), so it publishes 0 with 16 splits live. Read `GetSplitCount()` for the count.
+   * (EveSpaceSceneRenderDriver.cpp:260), so it publishes 0 with 16 splits live. Read `splitCount` (Carbon's GetShadowSplitCount, :308-311) for the count.
    */
   constructor()
   {
