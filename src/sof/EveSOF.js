@@ -1308,7 +1308,21 @@ export class EveSOF extends IRoot
    */
   async BuildObjectFromValues(values, options = {})
   {
-    const dna = await this.CreateDna(values.dna, options);
+    if (!await this._EnsureDnaData(values.dna, options)) return null;
+    return this.BuildObjectFromReadyValues(values);
+  }
+
+  /**
+   * The synchronous half of `BuildObjectFromValues`, for a caller that needs the object in the same turn. The catalog
+   * must already hold the records of the values' DNA, as it does once this SOF has built them with
+   * `BuildValuesFromDNA`; nothing is loaded here.
+   *
+   * @param {object} values SOF values, as `BuildValuesFromDNA` gives them.
+   * @returns {?object} The space object, or null when the values' DNA is invalid or its records are not loaded.
+   */
+  BuildObjectFromReadyValues(values)
+  {
+    const dna = this._CreateDna(values.dna);
     if (!dna) return null;
 
     // Interim, until values can force a write through a setter: the children's
