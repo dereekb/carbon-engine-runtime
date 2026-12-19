@@ -130,7 +130,9 @@ export class Tr2InstancedMesh extends Tr2Mesh
   _retryAt = 0;
 
   /**
-   * Ends the final owner's mesh lifetime; shared providers are only detached.
+   * Ends the final owner's mesh lifetime; the loaded provider, a shared resource, is only detached. The assigned
+   * provider stays on its member, so the member release that follows this body finds it: it ends with the mesh when
+   * their scene root ends, and waits for claims after a plain Destruct, as a peer may hold it.
    * Adapted: explicit JS teardown replaces the native mesh and device-resource
    * destructors, including base geometry completion subscriptions.
    *
@@ -139,7 +141,6 @@ export class Tr2InstancedMesh extends Tr2Mesh
    */
   _Destructor()
   {
-    this._instanceGeometryResource = null;
     this._loadedGeometryResource = null;
     this.ReleaseResources();
   }
