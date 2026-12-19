@@ -294,7 +294,7 @@ export class EveChildExplosion extends EveChildContainer
   /**
    * Carbon Stop (cpp:95-107): while registered, unregisters the spawned children and the global container
    * (the explosion itself stays registered), clears the spawned children, and drops the shared set, the
-   * global instances and the global container.
+   * global instances and the global container. Each child leaves through `_RemoveSpawned`.
    *
    * @implemented
    */
@@ -304,11 +304,32 @@ export class EveChildExplosion extends EveChildContainer
     {
       this.UnRegisterComponents();
     }
-    this.objects.Clear();
+    for (let i = this.objects.length - 1; i >= 0; i--) this._RemoveSpawned(i);
     this.isPlaying = false;
     this._sharedObjects.clear();
     this._globalExplosionInstances.length = 0;
     this.generatedGlobalExplosions = null;
+  }
+
+  /**
+   * Takes a child off the list and releases it with this explosion as its claims boundary. A spawned copy and all it
+   * owns belong to this explosion alone; what it shares, it shares with `localExplosionShared`. So the next pass checks
+   * the explosion alone, keeps what is still held, and no scene-wide claims walk is due. Carbon's smart pointer drops
+   * the copy at once.
+   *
+   * @param {number} index The child's place in the list.
+   * @returns {void}
+   */
+  _RemoveSpawned(index)
+  {
+    const { desMan } = BeClasses.graph;
+    const child = this.objects[index];
+    this.objects.Remove(index);
+    // As DestructChild does for a list: what the list left waiting is taken back, then released with the boundary. This
+    // class does not expose `objects` (_Blue.cpp:11-147), so DestructChild does not find it.
+    if (!child.IsPendingDestruct()) return;
+    desMan.Claim(child);
+    desMan.ReleaseChild(this.objects._GetRow(), child, this);
   }
 
   /**
@@ -344,7 +365,7 @@ export class EveChildExplosion extends EveChildContainer
             const object = this.objects[i];
             if (object !== this.generatedGlobalExplosions && object !== this.localExplosionShared)
             {
-              this.objects.Remove(i);
+              this._RemoveSpawned(i);
             }
             else
             {
