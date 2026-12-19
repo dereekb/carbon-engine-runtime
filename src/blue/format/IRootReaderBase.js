@@ -213,6 +213,8 @@ export class IRootReaderBase
    * @adapted BlueVariable stores the value (class); the row's IID is its interface's registered name, so the interface
    *   is the class registered under it
    * @adapted the old object goes to the desMan's ReleaseChild where Carbon unlocks it, as Unlock counts nothing here.
+   *   Ours: with the holder as its claims boundary. The reader made the holder, so the old object is its constructor's
+   *   default and only the holder can hold it: the next pass checks the holder alone, and no scene-wide walk is due.
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
    * @param {object} entry The member's row.
@@ -224,7 +226,7 @@ export class IRootReaderBase
     // First, we must check to see if there is an object already in the slot and remove it properly (:192-197)
     if (holder[key] !== null)
     {
-      BeClasses.graph.desMan.ReleaseChild(entry, holder[key]);
+      BeClasses.graph.desMan.ReleaseChild(entry, holder[key], holder);
     }
 
     const obj = this._ReadIRootClass();
