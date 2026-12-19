@@ -1,3 +1,4 @@
+import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -16,15 +17,16 @@ let sequence = 0;
 const unique = name => `NotOwned${name}${++sequence}`;
 const rows = Class => ClassInfo.exposeToBlue(Class).GetAllObjectMembers(ALL);
 
-test("notOwned marks ref and ref-array rows without changing their native variable", () =>
+test("notOwned marks ref, ref-array and object list rows without changing their native variable", () =>
 {
-  class Holder extends IRoot { target = null; other = null; items = []; }
+  class Holder extends IRoot { target = null; other = null; items = []; list = new BlueList(); }
   meta.decorateField(Holder, "target", type.object.ref("IRoot"));
   meta.decorateField(Holder, "other", type.object.ref("IRoot"));
   meta.decorateField(Holder, "items", type.object.ref.array("IRoot"));
-  be.define({ name: unique("Holder"), notOwned: ["target", "items"], members: [
+  meta.decorateField(Holder, "list", type.list("IRoot"));
+  be.define({ name: unique("Holder"), notOwned: ["target", "items", "list"], members: [
     [be.ATTR, "alias", be.PERSIST, "target"], [be.ATTR, "target", be.PERSIST],
-    [be.ATTR, "other", be.PERSIST], [be.ATTR, "items", be.PERSIST]
+    [be.ATTR, "other", be.PERSIST], [be.ATTR, "items", be.PERSIST], [be.ATTR, "list", be.PERSIST]
   ] })(Holder);
   const entries = rows(Holder), own = entries.find(row => row.key === "other");
   for (const entry of entries.filter(row => row.key === "target"))
@@ -41,6 +43,11 @@ test("notOwned marks ref and ref-array rows without changing their native variab
   assert.equal(array.edgeKind, "ref");
   assert.equal(array.collection, "array");
   assert.equal(array.item.variable, own.variable);
+  const list = entries.find(row => row.key === "list");
+  assert.equal(list.notOwned, true);
+  assert.equal(list.edgeKind, "ref");
+  assert.equal(list.collection, "list");
+  assert.equal(list.iid, "IList");
 });
 
 test("inherited/remapped rows keep ownership, and an own typed redeclaration supplies its own facts", () =>
@@ -87,7 +94,7 @@ test("retired type-level ownership is rejected instead of silently becoming owne
 
 test("registration rejects absent, non-ref and malformed notOwned declarations", () =>
 {
-  for (const decorate of [type.float32, type.object.embed("IRoot"), type.object.weak("IRoot"), type.object.weak.array("IRoot"), type.list("IRoot")])
+  for (const decorate of [type.float32, type.object.embed("IRoot"), type.object.weak("IRoot"), type.object.weak.array("IRoot"), type.structList("IRoot")])
   {
     class Invalid { target = null; }
     meta.decorateField(Invalid, "target", decorate);

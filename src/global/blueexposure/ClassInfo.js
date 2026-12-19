@@ -1099,13 +1099,14 @@ export class ClassInfo
   }
 
   /**
-   * Ours: marks the own-level ref members whose targets belong elsewhere. Types remain Carbon's IROOTPTR;
-   * the ownership fact belongs to each row, not its type. Related rows inherit it through VarEntry's row copy.
+   * Ours: marks the own-level ref members and object lists whose targets belong elsewhere. Types remain Carbon's
+   * (IROOTPTR, a list's IROOT); the ownership fact belongs to each row, not its type. Related rows inherit it through
+   * VarEntry's row copy.
    *
    * @param {ClassInfo} info The class whose rows have been made.
    * @param {string[]|undefined} names JavaScript member keys from its define bag.
    * @returns {void}
-   * @throws {TypeError} For a malformed list, or a key that is not an own ref/ref-array member.
+   * @throws {TypeError} For a malformed list, or a key that is not an own ref, ref-array or object BlueList member.
    */
   static _setNotOwned(info, names)
   {
@@ -1120,8 +1121,9 @@ export class ClassInfo
       const members = rows.filter(row => row.key === name);
       if (members.length === 0 || members.some(row => row.edgeKind !== "ref"
         || !(row.collection === null && row.type === VARTYPE.IROOTPTR
-          || row.collection === "array" && row.type === VARTYPE.STD_VECTOR && row.item.type === VARTYPE.IROOTPTR)))
-        throw new TypeError(`${info.classId}.${name}: notOwned requires an own ref or ref.array member.`);
+          || row.collection === "array" && row.type === VARTYPE.STD_VECTOR && row.item.type === VARTYPE.IROOTPTR
+          || row.collection === "list" && row.type === VARTYPE.IROOT && row.iid === "IList")))
+        throw new TypeError(`${info.classId}.${name}: notOwned requires an own ref, ref.array or object BlueList member.`);
       // A ref.array's items are released through its item row (BlueVariable.copy__values), so it says so too.
       for (const row of members)
       {
