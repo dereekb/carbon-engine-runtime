@@ -582,6 +582,8 @@ export class CjsBlueDesMan
    * @adapted Carbon ends its queue's objects, oldest first, within the same limits (BlueClasses.cpp:518-547); this
    *   waits for a completed scene-wide walk or runs a whole scoped claims walk, then calls OnDestruct and FinalDelete.
    *   An entry taken off leaves null until the pass compacts the list, so taking one off costs the same at any size.
+   *   Ours: one scoped walk serves every entry of its boundary that was waiting when it ran, as a scene-wide walk does.
+   *   Entries queued since, such as what an ended one let go, take a new walk.
    * @adapted Carbon counts PerformedDeletes as each object's memory is freed (BlueInternalFreeObject, :710); this
    *   counts the objects a pass ends, not those ended at once (a boundary, Destruct).
    * @returns {void}
@@ -592,6 +594,7 @@ export class CjsBlueDesMan
     const maxTime = this.maxTimeForPendingDeletes;
     const start = performance.now();
 
+    let walked = null, walkedCount = 0;
     let index = 0;
     while (index < pending.length)
     {
@@ -599,7 +602,12 @@ export class CjsBlueDesMan
       if (entry === null || (entry.boundary === null && entry.claimsWalk >= this._claimsWalksEnded)) continue;
 
       // A scoped walk can claim this entry.
-      if (entry.boundary !== null) this._ClaimBoundary(entry.boundary);
+      if (entry.boundary !== null && (entry.boundary !== walked || index > walkedCount))
+      {
+        walked = entry.boundary;
+        walkedCount = pending.length;
+        this._ClaimBoundary(walked);
+      }
       if (pending[index - 1] !== entry) continue;
 
       // An entry whose object ended or became indestructible meanwhile goes too, unended.
