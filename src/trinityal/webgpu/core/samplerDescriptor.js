@@ -140,7 +140,9 @@ export function CarbonSamplerDescriptor(sampler, label)
         maxAnisotropy: anisotropic && filtersAllLinear ? (sampler.maxAnisotropy ?? 1) : 1
     };
 
-    if (sampler.comparison)
+    // A normalised description names the flag Carbon's way (`isComparisonFilter`, NormalizeSamplerDescription);
+    // authored state on a binding still spells it `comparison`.
+    if (sampler.isComparisonFilter ?? sampler.comparison)
     {
         const compare = COMPARE_FUNCTIONS[sampler.comparisonFunc];
 
