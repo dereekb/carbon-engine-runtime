@@ -105,6 +105,18 @@ test("a comparison sampler carries its compare function", () =>
   assert.equal(descriptor.compare, "less-equal");
 });
 
+test("a normalised comparison description carries its compare function", () =>
+{
+  // Ours: a sampler state normalises its description before the descriptor is built (CjsWebgpuSamplerStateAL.Create),
+  // and the normalised spelling of the flag is Carbon's `isComparisonFilter`. Reading only `comparison` made every
+  // created sampler a filtering one, which a comparison binding (a SamplerComparisonState) refuses.
+  const normalised = NormalizeSamplerDescription({ ...QUADV5_S0, comparison: true, comparisonFunc: 4 });
+  assert.equal(normalised.comparison, undefined);
+
+  assert.equal(CarbonSamplerDescriptor(normalised).compare, "less-equal");
+  assert.equal(CarbonSamplerDescriptor(NormalizeSamplerDescription(QUADV5_S0)).compare, undefined);
+});
+
 test("an unknown authored value refuses rather than substituting", () =>
 {
   // Substituting a default here would draw a wrong picture rather than fail.
