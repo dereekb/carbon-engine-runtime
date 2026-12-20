@@ -436,6 +436,10 @@ export class CjsFxEffectCompilerWebGPU
                     arrayLayerCount: 0,
                     type: resource.type,
                     ...(resource.type.startsWith("texture_depth_") ? { texture: { sampleType: "depth" } } : {}),
+                    // An integer texture (`Texture2D<uint>`, the point lights' shadow indices) binds only through an
+                    // integer layout entry; the block's default is "float", which WebGPU refuses for a u32 texture.
+                    ...(/^texture_[a-z0-9_]+<u32>$/u.test(resource.type) ? { texture: { sampleType: "uint" } } : {}),
+                    ...(/^texture_[a-z0-9_]+<i32>$/u.test(resource.type) ? { texture: { sampleType: "sint" } } : {}),
                     // WebGPU binds a WGSL sampler_comparison only through a
                     // "comparison" sampler layout entry; the block's default is "filtering".
                     ...(resource.type === "sampler_comparison" ? { sampler: { type: "comparison" } } : {}),
