@@ -10,7 +10,8 @@
 // the velocity map.
 //
 // Techniques: Main; Depth, the space depth pass, which writes the shading
-// normal; Picking, as the shipped space V5 Picking; Shadow, the sun cascades' caster.
+// normal; Picking, as the shipped space V5 Picking; Shadow, the sun cascades' caster; SSSSS,
+// the sharp light Tr2SSSSS keeps out of its subsurface blur, which also marks the skin for it.
 
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"
@@ -77,6 +78,37 @@ AvatarSpaceOutput SkinDoubleMainPS( SkinVSOutput input )
 }
 
 // --------------------------------------------------------------------------------------------------
+// SSSSS
+// --------------------------------------------------------------------------------------------------
+
+// Departure: an SSSSS technique, which marks skin for the scene's screen-space subsurface scattering (Tr2SSSSS)
+// and gives it the light to keep sharp: the specular of the sun and the tile's local lights, times the ambient
+// occlusion and the fog's share, in Main's light before its gamma brightness and sRGB encode; alpha 1, full strength.
+float4 SkinDoubleSeparableSpecularPS( SkinVSOutput input ) : SV_Target0
+{
+    SkinDoubleSurface surface = GetSkinDoubleSurface( input.texCoord, input.normal, input.tangent, input.binormal, input.eyeOffset, CharacterSpaceSceneData.x );
+    float alpha = CombineCutMaskAlpha( surface.baseAlpha, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
+    ClipCutMask( alpha, DecalClip > 0.5 );
+
+    float2 vpos = input.position.xy;
+    float3 sunColor = PerFramePS.SunDiffuseColor.rgb * GetSunShadow( vpos ) * CharacterSpaceSceneData.z;
+    float3 specular = GetSkinDoubleSpecularLight( surface, PerFramePS.SunDirection.xyz, sunColor );
+
+    ShadowData shadowData = GetShadowData( vpos, PerFramePS );
+    for( uint node = GetDynamicLightingListHead( uint2( vpos ), uint( PerFramePS.RenderTargetData.x ), LIGHT_LIST_TYPE_OPAQUE ); node != 0; node = LightIndexBuffer[node + 1] )
+    {
+        ComputedDynamicLight light;
+        if( GetQuadV5DynamicLight( shadowData, LightIndexBuffer[node], input.worldPosition, PerFramePS, light ) )
+        {
+            specular += GetSkinDoubleSpecularLight( surface, light.lightDirection, light.lightColor );
+        }
+    }
+
+    specular = ApplyAvatarSpaceOcclusion( specular, vpos );
+    return float4( specular * GetFogFactor( input.eyeOffset.w, PerFramePS ), 1.0 );
+}
+
+// --------------------------------------------------------------------------------------------------
 // Shadow
 // --------------------------------------------------------------------------------------------------
 
@@ -135,5 +167,19 @@ technique Shadow
         SlopeScaleDepthBias = 1.0;
         VertexShader = compile vs_5_0 SkinShadowVS();
         PixelShader = compile ps_5_0 SkinDoubleShadowPS();
+    }
+}
+
+// Departure: the SSSSS technique, drawn over the skin Main drew, into Tr2SSSSS's separable specular target.
+technique SSSSS
+{
+    pass P0
+    {
+        ZEnable = true;
+        ZWriteEnable = false;
+        ZFunc = EQUAL;
+        AlphaBlendEnable = false;
+        VertexShader = compile vs_5_0 SkinVS();
+        PixelShader = compile ps_5_0 SkinDoubleSeparableSpecularPS();
     }
 }

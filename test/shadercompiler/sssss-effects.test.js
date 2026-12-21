@@ -1,0 +1,76 @@
+// Tr2SSSSS's blur and recombine (custom/managed/space/spaceobject/v5/pbr/global/), written to the interface
+// Tr2SSSSS.cpp sets (cpp:113-173), compile for both targets at every tier, and each container, read back as the runtime
+// reads it, has one Main pass with no depth, no depth write and no blend, and the parameters Tr2SSSSS sets.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { CompileEffectFile } from "../../src/resource/shader/compiler/core/ShaderCompiler/shaderCompiler.js";
+import { GetPlatformIdString, Platform } from "../../src/resource/shader/compiler/core/platforms.js";
+import { Macro } from "../../src/resource/shader/compiler/core/Macro.js";
+import { CjsFxEffectCompilerWebGPU } from "../../src/resource/shader/compiler/core/EffectCompilerWebGPU/index.js";
+import { CjsFxEffectCompilerWebGL2 } from "../../src/resource/shader/compiler/core/EffectCompilerWebGL2/index.js";
+import { readEffectAnalysis } from "../../src/resource/formats/carbonEffect/index.js";
+import { readLibraryFile } from "../../scripts/shadercompiler/compile-library.mjs";
+
+const TARGETS = [
+  [ "WebGPU", Platform.PLATFORM_WEBGPU, session => new CjsFxEffectCompilerWebGPU(session) ],
+  [ "WebGL2", Platform.PLATFORM_WEBGL2, session => new CjsFxEffectCompilerWebGL2(session) ]
+];
+
+// Carbon's build.py SHADERMODEL for .sm_lo, .sm_hi and .sm_depth, as compile-library.mjs passes it.
+const TIERS = [ [ "sm_lo", 3 ], [ "sm_hi", 4 ], [ "sm_depth", 5 ] ];
+
+// ZEnable 0, ZWriteEnable 0, CullMode NONE, AlphaBlendEnable 0.
+const SCREEN_STATES = [ [ 7, 0 ], [ 14, 0 ], [ 22, 1 ], [ 27, 0 ] ];
+
+const EFFECTS = [
+  {
+    name: "SSSSSBlur",
+    effect: "/custom/managed/space/spaceobject/v5/pbr/global/sssssblur.fx",
+    // SetParameter( "SSSWidth" ), ( "SSSDirection" ) (cpp:125-126, 145-146).
+    constants: [ "SSSWidth", "SSSDirection" ],
+    // BlitCurrent, DepthMap, SeprableSpecularMap (cpp:127-129, 147-149) and the kernel buffer (cpp:118).
+    resources: [ "BlitCurrent", "DepthMap", "SeprableSpecularMap", "SubSurfaceFrontScatterColorBuffer" ]
+  },
+  {
+    name: "SSSSSRecombine",
+    effect: "/custom/managed/space/spaceobject/v5/pbr/global/sssssrecombine.fx",
+    constants: [],
+    // BlitCurrent and SeprableSpecularMap (cpp:170-171).
+    resources: [ "BlitCurrent", "SeprableSpecularMap" ]
+  }
+];
+
+function compile(effect, platform, create, shaderModel)
+{
+  const factory = session =>
+  {
+    const compiler = create(session);
+    return { Create: () => compiler.Create(), CompileEffect: (text, defines, result) => compiler.CompileEffect(text, defines, result) };
+  };
+  const defines = [ new Macro("PLATFORM", GetPlatformIdString(platform)), new Macro("SHADERMODEL", String(shaderModel)) ];
+  return CompileEffectFile(effect, { read: readLibraryFile, compilers: new Map([ [ platform, factory ] ]), defines });
+}
+
+for (const { name, effect, constants, resources } of EFFECTS)
+{
+  for (const [ target, platform, create ] of TARGETS)
+  {
+    for (const [ tier, shaderModel ] of TIERS)
+    {
+      test(`${name} compiles for ${target} at ${tier}, one screen pass with Tr2SSSSS's parameters`, () =>
+      {
+        const { bytes, messages } = compile(effect, platform, create, shaderModel);
+        assert.deepEqual(messages, []);
+
+        const { effectDescription } = readEffectAnalysis(bytes, { source: effect });
+        assert.deepEqual(effectDescription.techniques.map(t => t.name), [ "Main" ]);
+        const [ pass ] = effectDescription.techniques[0].passes;
+        assert.deepEqual(pass.renderStateValues.map(s => [ s.state, s.value ]), SCREEN_STATES);
+
+        const pixel = pass.stageInputs.find(s => s.stageType === 1);
+        assert.deepEqual(pixel.constants.map(c => c.name).filter(n => constants.includes(n)).sort(), [ ...constants ].sort());
+        assert.deepEqual([ ...pixel.resources.values() ].map(r => r.name).sort(), [ ...resources ].sort());
+      });
+    }
+  }
+}

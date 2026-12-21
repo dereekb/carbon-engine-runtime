@@ -70,6 +70,14 @@ const CASTER_STATES = {
     states: { Main: [], Depth: [], Picking: [], Shadow: [ [ 22, 3 ], [ 168, 0 ], [ 175, ONE ], [ 195, ONE ] ] }
 };
 
+// The two single-pass skins add the SSSSS technique, which marks skin for Tr2SSSSS: drawn over Main's depth
+// (ZEnable 1, ZWriteEnable 0, ZFunc EQUAL), with no blend.
+const SKIN_TECHNIQUES = [ ...TECHNIQUES, "SSSSS" ];
+const SKIN_STATES = {
+    title: `${CASTER_STATES.title}; SSSSS draws on Main's depth (ZEnable 1, ZWriteEnable 0, ZFunc EQUAL, AlphaBlendEnable 0)`,
+    states: { ...CASTER_STATES.states, SSSSS: [ [ 7, 1 ], [ 14, 0 ], [ 23, 3 ], [ 27, 0 ] ] }
+};
+
 /**
  * One skin effect's shipped inputs, which its container must keep.
  *
@@ -137,7 +145,7 @@ const DOUBLE_CONSTANTS = {
 const DOUBLE = {
     name: "the space skin double",
     effect: "/custom/interior/skinnedavatarbrdfsinglepassskin_double.fx",
-    techniques: TECHNIQUES,
+    techniques: SKIN_TECHNIQUES,
     webgl2Todo: WEBGL2_MAIN_TODO,
     constants: DOUBLE_CONSTANTS,
     annotations: {
@@ -196,7 +204,7 @@ const DOUBLE = {
         Shadow: [ "GlowMapSampler", "DiffuseMapSampler" ]
     },
     ownSamplers: {},
-    renderStates: CASTER_STATES,
+    renderStates: SKIN_STATES,
     lit: "Main",
     srgbPin: "MaterialSpecularColor"
 };
@@ -222,7 +230,7 @@ const SINGLE_CONSTANTS = {
 const SINGLE = {
     name: "the space skin single",
     effect: "/custom/interior/skinnedavatarbrdfsinglepassskin_single.fx",
-    techniques: TECHNIQUES,
+    techniques: SKIN_TECHNIQUES,
     webgl2Todo: WEBGL2_MAIN_TODO,
     constants: SINGLE_CONSTANTS,
     annotations: {
@@ -275,7 +283,7 @@ const SINGLE = {
         Shadow: [ "GlowMapSampler" ]
     },
     ownSamplers: {},
-    renderStates: CASTER_STATES,
+    renderStates: SKIN_STATES,
     lit: "Main",
     srgbPin: "MaterialSpecularColor"
 };

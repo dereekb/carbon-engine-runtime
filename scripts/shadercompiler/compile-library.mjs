@@ -3,14 +3,16 @@
 //
 //   node scripts/shadercompiler/compile-library.mjs <out directory>
 //
-// `shaders/custom/<dir>/<name>.fx` becomes `<out>/graphics/effect.<tree>/cjs/<dir>/<name>.<sm>`
+// `shaders/custom/<dir>/<name>.fx` becomes `<out>/graphics/effect.<tree>/cjs/<dir>/<name>.<sm>`, and
+// `shaders/custom/managed/<dir>/<name>.fx` becomes `<out>/graphics/effect.<tree>/managed/<dir>/<name>.<sm>`
+// (effectOutputPath),
 // in the `webgpu` and `webgl` trees (Tr2Effect.convertEffectPath looks in
 // `effect.<backend.target>`), for each of `.sm_hi`, `.sm_lo` and `.sm_depth`.
 // Trinity picks the suffix from
 // one renderer-wide shader model (Tr2Effect.cpp:353-363). Carbon's build.py
 // supplies SHADERMODEL 3/4/5 for lo/hi/depth; compile each tier with that value
 // so authored quality branches retain their resources and behavior. An
-// effect is referenced as `res:/graphics/effect/cjs/<dir>/<name>.fx`, which
+// effect is referenced as `res:/graphics/effect/cjs/<dir>/<name>.fx`, or under managed/ by its Carbon path, which
 // ResolveEffectPath (trinity/shader/effectPath.js) maps to these files. The
 // output folder is what a tools-core overlay imports to serve them.
 //
@@ -103,6 +105,23 @@ function effectFiles(directory)
 }
 
 /**
+ * The logical path a library effect is written to for one tree and tier: under `cjs/`, except an effect in the
+ * library's `managed/` folder, which keeps that managed path. Those are effects Carbon's own C++ loads by a fixed
+ * `res:/graphics/effect/managed/...` path and that no build ships, such as Tr2SSSSS's blur and recombine
+ * (Tr2SSSSS.cpp:117, :167).
+ *
+ * @param {string} tree The tree, `effect.webgpu` or `effect.webgl`.
+ * @param {string} effect The `.fx` path relative to the library.
+ * @param {string} model The tier suffix, `sm_hi`, `sm_lo` or `sm_depth`.
+ * @returns {string} The logical path under the output folder.
+ */
+export function effectOutputPath(tree, effect, model)
+{
+    const base = effect.replace(/\.fx$/u, "");
+    return base.startsWith("managed/") ? `graphics/${tree}/${base}.${model}` : `graphics/${tree}/cjs/${base}.${model}`;
+}
+
+/**
  * Compiles the library into `outDirectory`.
  *
  * @param {string} outDirectory Where `graphics/effect.<tree>/...` is written.
@@ -149,8 +168,7 @@ export function compileLibrary(outDirectory, effects = effectFiles(LIBRARY_ROOT)
                     onSkipped(tree, effect, `${model}: ${reason}`);
                     continue;
                 }
-                const base = effect.replace(/\.fx$/u, "");
-                const path = `graphics/${tree}/cjs/${base}.${model}`;
+                const path = effectOutputPath(tree, effect, model);
                 const file = join(outDirectory, path);
                 mkdirSync(dirname(file), { recursive: true });
                 writeFileSync(file, bytes);

@@ -83,18 +83,11 @@ SkinSingleSurface GetSkinSingleSurface( float4 texCoord, float3 normal, float3 t
     return surface;
 }
 
-// The light a surface returns toward the eye from one light, given the unit
-// vector toward that light and the radiance arriving from it: half the light
-// along the shading normal and half wrapped past the terminator along the
-// scatter normal (red reaching 0.04 further), plus the Beckmann lobe where the
-// light is in front of the shading normal.
-float3 GetSkinSingleLight( SkinSingleSurface surface, float3 lightDirection, float3 lightColor )
+// The specular a surface returns toward the eye from one light, given the unit
+// vector toward that light and the radiance arriving from it: the Beckmann
+// lobe where the light is in front of the shading normal.
+float3 GetSkinSingleSpecularLight( SkinSingleSurface surface, float3 lightDirection, float3 lightColor )
 {
-    float NdotL = saturate( dot( surface.normal, lightDirection ) );
-    float wrapNdotL = dot( surface.scatterNormal, lightDirection );
-    float3 scattered = saturate( ( wrapNdotL + float3( 0.04, 0.0, 0.0 ) ) / float3( 1.04, 1.0, 1.0 ) );
-    float3 diffuse = surface.albedo * lerp( NdotL.xxx, scattered, 0.5 );
-
     float3 light = normalize( lightDirection );
     float cosLight = dot( surface.normal, light );
     float response = 0.0;
@@ -112,7 +105,21 @@ float3 GetSkinSingleLight( SkinSingleSurface surface, float3 lightDirection, flo
     }
     float3 specular = surface.specularColor * response * MaterialSpecularFactors.y;
 
-    return diffuse * lightColor + lightColor * specular;
+    return lightColor * specular;
+}
+
+// The light a surface returns toward the eye from one light, given the unit
+// vector toward that light and the radiance arriving from it: half the light
+// along the shading normal and half wrapped past the terminator along the
+// scatter normal (red reaching 0.04 further), plus the specular.
+float3 GetSkinSingleLight( SkinSingleSurface surface, float3 lightDirection, float3 lightColor )
+{
+    float NdotL = saturate( dot( surface.normal, lightDirection ) );
+    float wrapNdotL = dot( surface.scatterNormal, lightDirection );
+    float3 scattered = saturate( ( wrapNdotL + float3( 0.04, 0.0, 0.0 ) ) / float3( 1.04, 1.0, 1.0 ) );
+    float3 diffuse = surface.albedo * lerp( NdotL.xxx, scattered, 0.5 );
+
+    return diffuse * lightColor + GetSkinSingleSpecularLight( surface, lightDirection, lightColor );
 }
 
 #endif // SKINSINGLESURFACE_FXH

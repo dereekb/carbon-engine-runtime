@@ -130,18 +130,14 @@ SkinDoubleSurface GetSkinDoubleSurface( float4 texCoord, float3 normal, float3 t
     return surface;
 }
 
-// The light a surface returns toward the eye from one light, given the unit
-// vector toward that light and the radiance arriving from it.
-//
-// The skin response (second material at 0.5 or below; the exponents above
-// pick by "below 0.5", so at exactly 0.5 the skin takes the curve's exponent,
-// as shipped) and the Blinn-Phong one both add to a wrapped diffuse.
-float3 GetSkinDoubleLight( SkinDoubleSurface surface, float3 lightDirection, float3 lightColor )
+// The specular a surface returns toward the eye from one light, given the unit
+// vector toward that light and the radiance arriving from it: the skin response
+// (second material at 0.5 or below; the exponents above pick by "below 0.5", so
+// at exactly 0.5 the skin takes the curve's exponent, as shipped) or the
+// Blinn-Phong one.
+float3 GetSkinDoubleSpecularLight( SkinDoubleSurface surface, float3 lightDirection, float3 lightColor )
 {
     float NdotL = saturate( dot( surface.normal, lightDirection ) );
-    float wrapNdotL = dot( surface.scatterNormal, lightDirection );
-    float3 scattered = saturate( ( wrapNdotL + float3( surface.wrapRed, 0.0, 0.0 ) ) / float3( 1.0 + surface.wrapRed, 1.0, 1.0 ) );
-    float3 diffuse = surface.albedo * lerp( NdotL.xxx, scattered, surface.wrap );
 
     float3 specular;
     if( surface.material2 <= 0.5 )
@@ -171,7 +167,20 @@ float3 GetSkinDoubleLight( SkinDoubleSurface surface, float3 lightDirection, flo
         specular = surface.specularColor * ( lobeSum * surface.fresnelTint + surface.fresnel * lobeSum );
     }
 
-    return lightColor * specular + diffuse * lightColor;
+    return lightColor * specular;
+}
+
+// The light a surface returns toward the eye from one light, given the unit
+// vector toward that light and the radiance arriving from it: the specular
+// added to a wrapped diffuse.
+float3 GetSkinDoubleLight( SkinDoubleSurface surface, float3 lightDirection, float3 lightColor )
+{
+    float NdotL = saturate( dot( surface.normal, lightDirection ) );
+    float wrapNdotL = dot( surface.scatterNormal, lightDirection );
+    float3 scattered = saturate( ( wrapNdotL + float3( surface.wrapRed, 0.0, 0.0 ) ) / float3( 1.0 + surface.wrapRed, 1.0, 1.0 ) );
+    float3 diffuse = surface.albedo * lerp( NdotL.xxx, scattered, surface.wrap );
+
+    return GetSkinDoubleSpecularLight( surface, lightDirection, lightColor ) + diffuse * lightColor;
 }
 
 #endif // SKINDOUBLESURFACE_FXH
