@@ -39,6 +39,8 @@ import { Tr2PPTaaEffect } from "./effect/Tr2PPTaaEffect.js";
 import { BlurContext } from "./BlurContext.js";
 import { GaussianData } from "./GaussianData.js";
 import { Tr2PPBloomEffect } from "./effect/Tr2PPBloomEffect.js";
+import { Tr2PPGenericEffect } from "./effect/Tr2PPGenericEffect.js";
+/** @import { GenericEffectInstance } from "./effect/GenericEffectInstance.js" */
 import { Tr2RenderUtils } from "../core/Tr2RenderUtils.js";
 import { vec2 } from "#math/vec2";
 import { vec3 } from "#math/vec3";
@@ -308,7 +310,7 @@ export class Tr2PostProcessRenderer extends IRoot
 
   /**
    * Runs the post-process chain from the scene's colour buffer into
-   * `destination` (cpp:648-849). Every step Carbon gates on an effect of the
+   * `destination` (cpp:659-903). Every step Carbon gates on an effect of the
    * scene's post process is gated the same way.
    *
    * @adapted Carbon reaches the blitter through the static Tr2Renderer; ours
@@ -390,9 +392,6 @@ export class Tr2PostProcessRenderer extends IRoot
       {
         if (postProcess)
         {
-          const genericEffect = postProcess.GetGenericEffectIfAvailable(this.quality);
-          if (genericEffect) this.RenderGenericEffect(nonMsaaSource.Get(), source, renderContext, genericEffect, renderer);
-
           const fog = postProcess.GetFogIfAvailable(this.quality);
           if (fog) this.RenderFog(nonMsaaSource.Get(), source, gpuResourcePool, renderContext, fog, renderer);
         }
@@ -402,6 +401,14 @@ export class Tr2PostProcessRenderer extends IRoot
         {
           const godrays = postProcess.GetGodRaysIfAvailable(this.quality);
           if (godrays) this.RenderGodRays(nonMsaaSource.Get(), Tr2PostProcessRenderer._textureOf(depthMap), gpuResourcePool, renderContext, godrays, renderer);
+
+          // After fog and god rays (cpp:724).
+          const generic = this.RenderGenericEffects(postProcess.genericEffects.effects[Tr2PPGenericEffect.ExecutionSlot.BEFORE_UPSCALING], nonMsaaSource, gpuResourcePool, renderContext, renderer);
+          if (generic !== nonMsaaSource)
+          {
+            release(nonMsaaSource);
+            nonMsaaSource = generic;
+          }
 
           const dof = postProcess.GetDepthOfFieldIfAvailable(this.quality);
           if (dof)
@@ -500,9 +507,13 @@ export class Tr2PostProcessRenderer extends IRoot
 
             const upscaled = this.RenderUpscaling(tonemappedOutput.Get(), Tr2PostProcessRenderer._textureOf(depthMap), Tr2PostProcessRenderer._textureOf(velocity), Tr2PostProcessRenderer._textureOf(opaqueColor), scene.GetReprojectionMatrix(), gpuResourcePool, renderContext, upscalingContext, dynamicExposure);
             release(tonemappedOutput);
-            depthMap = release(depthMap);
-            velocity = release(velocity);
-            opaqueColor = release(opaqueColor);
+            // Kept for the effects after the tonemap (cpp:814-819).
+            if (!postProcess || postProcess.genericEffects.effects[Tr2PPGenericEffect.ExecutionSlot.AFTER_TONEMAP].length === 0)
+            {
+              depthMap = release(depthMap);
+              velocity = release(velocity);
+              opaqueColor = release(opaqueColor);
+            }
             scene.ApplyUpscalingToPerFrameData(displaySize.width, displaySize.height, renderContext);
             if (sharpenAfterTonemapping)
             {
@@ -527,6 +538,16 @@ export class Tr2PostProcessRenderer extends IRoot
             this.RenderTonemapping(output.Get(), postProcess, renderContext, renderer);
           }
 
+          if (postProcess)
+          {
+            const newOutput = this.RenderGenericEffects(postProcess.genericEffects.effects[Tr2PPGenericEffect.ExecutionSlot.AFTER_TONEMAP], output, gpuResourcePool, renderContext, renderer);
+            if (newOutput !== output)
+            {
+              Tr2PostProcessRenderer.drawTextureInto(output.Get(), Tr2LoadAction.DONT_CARE, newOutput.Get(), renderContext, renderer);
+              release(newOutput);
+            }
+          }
+
           esm.SetRenderTarget(0, destination);
           if (filmGrain)
           {
@@ -543,11 +564,29 @@ export class Tr2PostProcessRenderer extends IRoot
           this.RenderTonemapping(tonemappedOutput.Get(), postProcess, renderContext, renderer);
           this.RenderSharpening__Strength(postProcess.sharpeningStrength, tonemappedOutput.Get(), output.Get(), renderContext);
           release(tonemappedOutput);
+          if (postProcess)
+          {
+            const newOutput = this.RenderGenericEffects(postProcess.genericEffects.effects[Tr2PPGenericEffect.ExecutionSlot.AFTER_TONEMAP], output, gpuResourcePool, renderContext, renderer);
+            if (newOutput !== output)
+            {
+              Tr2PostProcessRenderer.drawTextureInto(output.Get(), Tr2LoadAction.DONT_CARE, newOutput.Get(), renderContext, renderer);
+              release(newOutput);
+            }
+          }
           Tr2Renderer.drawTexture(renderContext, output.Get());
         }
         else
         {
           this.RenderTonemapping(output.Get(), postProcess, renderContext, renderer);
+          if (postProcess)
+          {
+            const newOutput = this.RenderGenericEffects(postProcess.genericEffects.effects[Tr2PPGenericEffect.ExecutionSlot.AFTER_TONEMAP], output, gpuResourcePool, renderContext, renderer);
+            if (newOutput !== output)
+            {
+              Tr2PostProcessRenderer.drawTextureInto(output.Get(), Tr2LoadAction.DONT_CARE, newOutput.Get(), renderContext, renderer);
+              release(newOutput);
+            }
+          }
           Tr2Renderer.drawTexture(renderContext, output.Get());
         }
 
@@ -816,26 +855,58 @@ export class Tr2PostProcessRenderer extends IRoot
   }
 
   /**
-   * A post process's own generic effect over the scene (cpp:1585-1596).
+   * Draws one slot's generic effects in order, each skipped below its quality, with its blended values swapped in
+   * for the draw. An effect that reads its source (Blit) draws into a new target that the next one reads; any
+   * other draws over the current one. Returns the texture the last effect left the image in: `src` itself, or a
+   * new target the caller then owns.
    *
-   * @adapted
-   * @returns {void}
+   * @adapted the renderer is passed in for the blitter, and the intermediate targets are freed explicitly where Carbon's handles free themselves.
+   * @param {Array<GenericEffectInstance>} effects One slot of Tr2PostProcess2.genericEffects.
+   * @param {GpuResourceHandle} src The image to draw over.
+   * @param {Tr2GpuResourcePool} gpuResourcePool The frame's pool.
+   * @param {Tr2RenderContext} renderContext The context to render with.
+   * @param {Tr2Renderer} renderer The renderer owning the blitter.
+   * @returns {GpuResourceHandle} The result.
+   * Carbon: Tr2PostProcessRenderer::RenderGenericEffects (trinity/trinity/PostProcess/Tr2PostProcessRenderer.cpp:1749-1775).
+   * @carbon
    */
-  RenderGenericEffect(dest, src, renderContext, genericEffect, renderer)
+  RenderGenericEffects(effects, src, gpuResourcePool, renderContext, renderer)
   {
-    const effect = genericEffect.GetEffect();
-    if (!effect) return;
+    let effectSrc = src;
+    for (const genericEffect of effects)
+    {
+      if (genericEffect.effect.quality > this.quality)
+      {
+        continue;
+      }
 
-    renderContext.GetEffectStateManager().ApplyStandardStates(RenderingMode.RM_FULLSCREEN);
-    effect.SetParameter__TextureAL("Blit", src);
-    try
-    {
-      Tr2PostProcessRenderer.drawInto(dest, Tr2LoadAction.DONT_CARE, effect, renderContext, renderer);
+      renderContext.GetEffectStateManager().ApplyStandardStates(RenderingMode.RM_FULLSCREEN);
+
+      genericEffect.SetParameters();
+      const effect = genericEffect.effect.effect;
+      if (genericEffect.effect.RequiresSourceTexture())
+      {
+        const source = src.Get();
+        const dest = gpuResourcePool.GetTempTexture__Size("", { width: source.GetWidth(), height: source.GetHeight() }, source.GetFormat(), RENDER_TARGET);
+        effect.SetParameter__TextureAL("Blit", effectSrc.Get());
+        try
+        {
+          Tr2PostProcessRenderer.drawInto(dest.Get(), Tr2LoadAction.DONT_CARE, effect, renderContext, renderer);
+        }
+        finally
+        {
+          effect.SetParameter__TextureAL("Blit", null);
+        }
+        if (effectSrc !== src) Tr2PostProcessRenderer._release(gpuResourcePool, effectSrc);
+        effectSrc = dest;
+      }
+      else
+      {
+        Tr2PostProcessRenderer.drawInto(effectSrc.Get(), Tr2LoadAction.LOAD, effect, renderContext, renderer);
+      }
+      genericEffect.RestoreParameters();
     }
-    finally
-    {
-      effect.SetParameter__TextureAL("Blit", null);
-    }
+    return effectSrc;
   }
 
   /**
