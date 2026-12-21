@@ -64,14 +64,19 @@ test("EveStretch.UpdateCurves updates its curves at the rate of its LOD unless u
   assert.equal(updates, 3, "without curve LOD every call updates");
 });
 
-test("the background pass visits and collects the background objects and the warp tunnel (EveSpaceScene.cpp:2038-2108)", () =>
+test("the background pass visits and collects the background objects and the warp tunnel (EveSpaceScene.cpp:2038-2108)", t =>
 {
   const scene = new EveSpaceScene();
   const calls = [];
-  const space = name => ({
-    UpdateVisibility: () => calls.push(`${name}.UpdateVisibility`),
-    GetRenderables: (out, impostors) => calls.push(`${name}.GetRenderables ${impostors}`)
-  });
+  // Real space objects: IEveSpaceObject2's GetRenderables is GetRenderables__Impostors here, and t.mock.method throws
+  // for a method the class lacks, so a call by any other name fails.
+  const space = name =>
+  {
+    const object = new EveSpaceObject2();
+    t.mock.method(object, "UpdateVisibility", () => calls.push(`${name}.UpdateVisibility`));
+    t.mock.method(object, "GetRenderables__Impostors", (out, impostors) => calls.push(`${name}.GetRenderables ${impostors}`));
+    return object;
+  };
   scene.backgroundObjects.push(space("background"));
   scene.warpTunnel = space("warpTunnel");
 

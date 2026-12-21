@@ -3439,7 +3439,7 @@ export class EveSpaceScene extends ITr2Scene
       for (const object of this.backgroundObjects)
       {
         object.UpdateVisibility(this.updateContext, IDENTITY);
-        object.GetRenderables(visible, null);
+        object.GetRenderables__Impostors(visible, null);
       }
       if (visible.length)
       {
@@ -3486,7 +3486,7 @@ export class EveSpaceScene extends ITr2Scene
       renderContext.Clear({ clearDepth: true, depth: 0 });
 
       this.warpTunnel.UpdateVisibility(this.updateContext, IDENTITY);
-      this.warpTunnel.GetRenderables(visible, null);
+      this.warpTunnel.GetRenderables__Impostors(visible, null);
 
       this.GetTransparentBatchesFromRenderables(visible, transparentObjects, distortionMap !== null, this._secondaryBatches, renderContext);
       this.PrepareTransparentBatch(transparentObjects, this._secondaryBatches);
