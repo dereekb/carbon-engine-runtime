@@ -1909,6 +1909,8 @@ export class EveSpaceScene extends ITr2Scene
       this._combinedPostProcess.sharpeningStrength = this.postprocess ? this.postprocess.sharpeningStrength : 0.5;
 
       sources.sort((a, b) => b.priority - a.priority);
+      // Before the merge, whose generic-effect accumulation reads it (cpp:383).
+      this._combinedPostProcess.SetGenericEffect(this.postprocess ? this.postprocess.GetGenericEffectIfAvailable() : null);
 
       if (EveSpaceScene.enablePostProcessDebugging)
       {
@@ -1931,7 +1933,6 @@ export class EveSpaceScene extends ITr2Scene
         this._combinedPostProcess.SetTonemapping(this.postprocess.GetTonemappingIfAvailable());
         this._combinedPostProcess.SetFog(this.postprocess.GetFogIfAvailable());
         this._combinedPostProcess.SetGodRays(this.postprocess.GetGodRaysIfAvailable());
-        this._combinedPostProcess.SetGenericEffect(this.postprocess.GetGenericEffectIfAvailable());
       }
       else
       {
@@ -1940,7 +1941,6 @@ export class EveSpaceScene extends ITr2Scene
         this._combinedPostProcess.SetTonemapping(null);
         this._combinedPostProcess.SetFog(null);
         this._combinedPostProcess.SetGodRays(null);
-        this._combinedPostProcess.SetGenericEffect(null);
       }
 
       // Re-export the combined result as an attributes object at

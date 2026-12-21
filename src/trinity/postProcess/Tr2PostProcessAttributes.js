@@ -19,6 +19,7 @@ import { Tr2PPVignetteEffect } from "./effect/Tr2PPVignetteEffect.js";
 import { AttributeType, Priority } from "../generated/postProcess/enums.js";
 import { blue, BlueList } from "#blue";
 import { Tr2PPGenericEffect } from "./effect/Tr2PPGenericEffect.js";
+import { Tr2AccumulatedGenericEffects } from "./effect/Tr2AccumulatedGenericEffects.js";
 
 
 /**
@@ -1541,7 +1542,7 @@ export class Tr2PostProcessAttributes extends IRoot
    * first, then only the effects whose driving attribute blended to a non-zero value are recreated, so a slot left
    * empty means nothing asked for it.
    *
-   * @adapted dynamic attribute names and a Map of accumulated values; AccumulateGenericEffects (cpp:150) is not ported.
+   * @adapted dynamic attribute names and a Map of accumulated values.
    * @param {import("./Tr2PostProcess2.js").Tr2PostProcess2} postProcess The graph rebuilt in place.
    * @param {Array<Tr2PostProcessAttributes>} sources Attribute sets ordered by priority, as Accumulate requires.
    * @param {?object} [debugObserver=null] The observer each accumulation reports into (CreateDebugObserver), or null.
@@ -1562,7 +1563,7 @@ export class Tr2PostProcessAttributes extends IRoot
     const lutPaths = Tr2PostProcessAttributes.AccumulateLuts(sources, debugObserver);
     const value = name => values.get(name);
 
-    // @notImplemented AccumulateGenericEffects( postprocess, sources ) (Tr2PostProcessAttributes.cpp:150; Tr2PPGenericEffect.cpp:299-362): the generic post-processing slots, which merge each source's genericEffects through CanBeMerged (Tr2PPGenericEffect.cpp:201-213), bucket them by executionSlot (cpp:355) and sort each slot by order (cpp:357-361), are not ported.
+    Tr2AccumulatedGenericEffects.accumulateGenericEffects(postProcess, sources);
 
     postProcess.SetBloom(null);
     postProcess.SetDesaturate(null);
