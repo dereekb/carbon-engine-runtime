@@ -1660,8 +1660,9 @@ export class CjsAvatarController
     }
 
     /**
-     * Starts a movement sequence's timeline; a sequence that starts at home is first put at the avatar's home, moved and
-     * turned by its start offset (`CjsAvatarActionCarry`).
+     * Starts a movement sequence's timeline through the avatar (`CjsAvatar.StartTimeline`, so a clock a host set counts
+     * its steps from now); a sequence that starts at home is first put at the avatar's home, moved and turned by its
+     * start offset (`CjsAvatarActionCarry`).
      * @param {import("./CjsAvatar.js").CjsAvatar} avatar The avatar.
      * @param {import("./data/CjsAvatarDataMgr.js").CjsAvatarMovementSequence} sequence The sequence.
      * @returns {void}
@@ -1674,7 +1675,7 @@ export class CjsAvatarController
             CjsAvatarActionCarry.place(avatar, home[0], home[1], home[2]);
             CjsAvatarActionCarry.move(avatar, sequence.offset[0], sequence.offset[1], sequence.offsetYaw);
         }
-        avatar.controllers.find(controller => controller.name === sequence.name).Start();
+        avatar.StartTimeline(avatar.controllers.find(controller => controller.name === sequence.name));
     }
 
     /**
@@ -1833,6 +1834,23 @@ export class CjsAvatarController
     GetParameterObjectValue(nodeName, name)
     {
         return this._GetLoadedAvatar().GetParameterObjectValue(nodeName, name);
+    }
+
+    /**
+     * Puts the avatar's animation back to where it stood when it was built (`CjsAvatar.ResetAnimation`): its sequences
+     * stopped, its movement at its start state with no request waiting, each layer's default clip from its start, its
+     * layer weights' parameters at their defaults, no aim, no pause and no movement home. The doll, the loaded clips, the
+     * place and the clock stay. Synchronous. A host that keeps the avatar on its own time line resets it, then asks for
+     * what it asked for before at their times while stepping (`CjsAvatar.StepAnimation`), to bring it to a time it
+     * jumped to.
+     *
+     * Ours (a host's time line).
+     * @returns {void}
+     * @throws {Error} With no avatar loaded.
+     */
+    ResetAnimation()
+    {
+        this._GetLoadedAvatar().ResetAnimation();
     }
 
     /**
