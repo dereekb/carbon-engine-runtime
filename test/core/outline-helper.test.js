@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { TnyOutlineHelper } from "../../npm/dist/wrap/index.js";
 import { EveSpaceScene, EveSpaceSceneRenderDriver, TriView, TriProjection, TriRenderJob,
-  Tr2StepExecuteRenderNode, Tr2RenderTarget, Tr2Renderer, Tr2RenderBatch } from "../../npm/dist/trinity/index.js";
+  Tr2StepExecuteRenderNode, Tr2RenderTarget, Tr2Renderer, Tr2RenderBatch, TriDevice, trinity } from "../../npm/dist/trinity/index.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/index.js";
 import { Tr2EffectRes } from "../../npm/dist/trinity/shader/index.js";
 import { PixelFormat, TextureType, Topology } from "../../npm/dist/trinityal/consts/index.js";
@@ -81,6 +81,9 @@ async function fixture(t, options = {})
   al.BeginScene();
   const target = new Tr2RenderTarget();
   target.Create(64, 48, 1, PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM, 1, 0, 0, TextureType.TEX_TYPE_2D, context);
+  // The scene's 3D UI pass reads the device's animation time, as every frame has one.
+  const previousDevice = trinity.device;
+  trinity.device = new TriDevice();
   const driver = new EveSpaceSceneRenderDriver();
   driver.scene = new EveSpaceScene();
   driver.scene.display = false;
@@ -98,7 +101,7 @@ async function fixture(t, options = {})
   compositeStep.clearTargetOnFailure = false;
   const job = new TriRenderJob();
   job.steps.push(driverStep, compositeStep);
-  t.after(() => { outline.Destruct(); driver.Destruct(); target.Destroy(); Tr2Renderer.shutdown(); resMan.restore(); SetEffectPathDefaults(null); });
+  t.after(() => { outline.Destruct(); driver.Destruct(); target.Destroy(); Tr2Renderer.shutdown(); resMan.restore(); SetEffectPathDefaults(null); trinity.device = previousDevice; });
   return { outline, context, al, driver, target, job, resMan };
 }
 
@@ -128,6 +131,8 @@ for (const compositePlacement of ["afterPost", "beforePost"])
     const override = context.RenderBatchesWithOverride.bind(context);
     t.mock.method(context, "RenderBatchesWithOverride", (...args) =>
     {
+      // The scene's 3D UI pass also renders, over its own empty batches.
+      if (args[1] !== outline._effects.mask && args[1] !== outline._effects.skinnedMask) return override(...args);
       const before = al.GetDrawCount();
       const result = override(...args);
       assert.equal(al.GetDrawCount() - before, 1, "real geometry and compiled override reach backend draw");
@@ -233,6 +238,8 @@ test("mask overrides follow skinned and unpacked-skinned area shader prefixes", 
   const override = context.RenderBatchesWithOverride.bind(context);
   t.mock.method(context, "RenderBatchesWithOverride", (batches, effect) =>
   {
+    // The scene's 3D UI pass also renders, over its own empty batches.
+    if (effect !== outline._effects.mask && effect !== outline._effects.skinnedMask) return override(batches, effect);
     used.push(effect);
     const before = al.GetDrawCount();
     const result = override(batches, effect);

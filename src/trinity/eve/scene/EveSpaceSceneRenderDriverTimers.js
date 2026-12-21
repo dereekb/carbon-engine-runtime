@@ -11,8 +11,7 @@ import { Tr2ProfileTimer } from "../../core/Tr2ProfileTimer.js";
  *
  * Execute times each section with TimeSection (EveSpaceSceneRenderDriver.cpp:74-116
  * at 2387352d; `EveSpaceSceneRenderDriver._TimeSection`): under the root timer's
- * name, with its capture flags. Render3dUI is not ported, so `ui3d` is never
- * timed. Carbon 8122108a moves the sections into per-view timers; they move
+ * name, with its capture flags. Carbon 8122108a moves the sections into per-view timers; they move
  * with the driver when it is ported to that revision.
  */
 @meta.define({ name: "EveSpaceSceneRenderDriverTimers", carbon: "EveSpaceSceneRenderDriver::m_timers" })

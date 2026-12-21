@@ -934,11 +934,11 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * updates, so simulation keeps running while nothing is drawn (cpp:408-419).
    *
    * Each section of the frame is timed under the root timer, as Carbon's
-   * TimeSections over m_timers (cpp:480-628 at trinity 2387352d); Render3dUI is
-   * not ported, so its section is not.
+   * TimeSections over m_timers (cpp:480-628 at trinity 2387352d). The scene's
+   * 3D UI draws after the post process (cpp:599-603).
    *
    * @adapted the scene's CPU gather is split across driver and scene methods;
-   *   named outputs and 3D UI remain unported. A null destination is retained
+   *   named outputs remain unported. A null destination is retained
    *   only for isolated legacy tests. JS returns a submission boolean.
    * @returns {boolean} Whether anything was submitted.
    * @carbon
@@ -1105,6 +1105,12 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
         const postProcessSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.postProcess, "PostProcess", rootTimer, renderContext);
         this._PostProcess(target, offscreen, renderContext);
         EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.postProcess, postProcessSection, renderContext);
+
+        // Carbon runs these unconditionally (cpp:599-603); without a destination there is nothing to draw into.
+        this._SetCameraToRenderer(renderContext);
+        const ui3dSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.ui3d, "Render3dUI", rootTimer, renderContext);
+        this.scene.Render3DUI(renderContext);
+        EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.ui3d, ui3dSection, renderContext);
       }
 
       return submitted;

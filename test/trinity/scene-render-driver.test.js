@@ -122,6 +122,7 @@ function sceneRecording(calls)
     // with the matrices the driver hands in and out around them.
     Jitter() { calls.push([ "Jitter" ]); },
     EndRender() { calls.push([ "EndRender" ]); },
+    Render3DUI() { calls.push([ "Render3DUI" ]); },
     RunLensflareOcclusionQueries() { calls.push([ "RunLensflareOcclusionQueries" ]); },
     RenderDepthPass(depthMap, normalMap, customStencil, renderContext, techniqueName) { calls.push([ "RenderDepthPass", normalMap, techniqueName, customStencil ]); },
     RenderShadows() { calls.push([ "RenderShadows" ]); return null; },
@@ -242,7 +243,10 @@ test("the frame runs Carbon's order", () =>
     // occlusion and the occlusion buffer's compute (driver cpp:587-592).
     "RunLensflareOcclusionQueries",
     // Then the last-frame store (cpp:2866-2868, driver :597-598).
-    "EndRender"
+    "EndRender",
+    // After the post process: the camera onto the renderer again, then the 3D UI (driver cpp:599-603).
+    "StampFrameContext",
+    "Render3DUI"
   ]);
 });
 
@@ -250,7 +254,7 @@ test("each section is timed under the root timer's name and capture flags (cpp:7
 {
   const sections = [ [ "update", "Update" ], [ "beginRender", "BeginRender" ], [ "reflections", "RenderReflections" ],
     [ "background", "BackgroundPass" ], [ "depthPass", "DepthPass" ], [ "shadows", "Shadows" ], [ "ssao", "SSAO" ],
-    [ "mainPass", "MainPass" ], [ "endRender", "EndRender" ], [ "postProcess", "PostProcess" ] ];
+    [ "mainPass", "MainPass" ], [ "endRender", "EndRender" ], [ "postProcess", "PostProcess" ], [ "ui3d", "Render3dUI" ] ];
   // Each section's first end makes its <name>/cpuTime entry (Tr2ProfileTimer.cpp:74-80).
   t.after(() =>
   {
@@ -272,7 +276,6 @@ test("each section is timed under the root timer's name and capture flags (cpp:7
     assert.equal(timer.GetCaptureGpuTime(), false, member);
     assert.ok(timer.CpuTime() >= 0, member + " ended");
   }
-  assert.equal(driver._timers.ui3d.GetStatName(), "", "Render3dUI is not ported, so its section is not");
 
   // A root that captures nothing turns each section's capture off (cpp:89-90).
   root.SetCaptureCpuTime(false);
