@@ -169,6 +169,32 @@ test("point lights pack a 3x2 cross, spots a square, and unpack round-trips", ()
     });
 });
 
+test("a camera inside the light's sphere sizes its entry as the high-quality atlas (Tr2LightManager.cpp:691)", () =>
+{
+    withDynamicShadows(() =>
+    {
+        const manager = new Tr2LightManager();
+        manager.SetShadowQuality(ShadowQuality.SHADOW_HIGH, 1);
+        manager.SetShadowQuality(ShadowQuality.SHADOW_HIGH, 2);
+        // The real size estimates, so the inside-the-sphere FLT_MAX comes from TriFrustum.
+        manager.SetFrustum(new (class extends TriFrustum
+        {
+            IsSphereVisible__CenterRadius()
+            {
+                return true;
+            }
+        })());
+
+        manager.AddLight(caster(0, { innerAngle: 0.5, radius: 10 }));
+        manager.ResolveLightData();
+
+        // 1 << 14 clamps to entryMaxSize 8192 at HIGH: 512 entries of 16 texels, not the minimum entry.
+        const data = manager.GetLightBufferData();
+        const bits = new Uint32Array(data.buffer, data.byteOffset, data.length);
+        assert.equal((bits[11] >>> 2) & 0x3FF, 512);
+    });
+});
+
 test("the setting ships false: casters are stripped and no atlas packs", () =>
 {
     const manager = new Tr2LightManager();

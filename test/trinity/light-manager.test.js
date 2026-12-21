@@ -43,6 +43,10 @@ function makeFrustum({ visible = true, pixelSize = 100 } = {})
     {
       return pixelSize;
     }
+    GetPixelSizeAccrossEst__CenterRadius()
+    {
+      return pixelSize;
+    }
   })();
 }
 
@@ -175,6 +179,7 @@ test("ResolveLightData keeps the sixteen largest volumetric lights and clears th
 test("the packed buffer carries the contract layout, including biased profile slots", () =>
 {
   const manager = new Tr2LightManager();
+  manager.SetFrustum(makeFrustum());
 
   const profile = profileResource();
   const record = CreateLightRecord();

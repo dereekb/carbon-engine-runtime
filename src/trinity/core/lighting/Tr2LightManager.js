@@ -49,6 +49,7 @@ import { Succeeded, Tr2ConstantBufferAL, Tr2ConstantUsageAL } from "#trinityal";
 import { TriVariableContentType } from "../../generated/trinityCore/enums.js";
 import { trinity } from "../../CjsTrinity.js";
 import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
+import { FLOAT_MAX } from "../view/TriFrustum.js";
 import { CcpStaticStatisticsEntry } from "../../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsType_t } from "../../../global/consts/ccpStatistics.js";
 
@@ -65,7 +66,6 @@ const MAX_NUM_VOLUMETRIC_LIGHTS = 16;
 const MAX_NUM_SHADOWCASTING_LIGHTS = 16;
 const HIGH_QUALITY_ATLAS_SIZE_LOG2 = 14;
 const HIGH_QUALITY_ATLAS_ENTRY_MAX_SIZE = 1 << 13;
-const INFINITE_SIZE_CLAMP = 1 << 14; // 1 << HIGH_QUALITY_ATLAS_SIZE_LOG2
 const FLOATS_PER_LIGHT = 12; // 48 bytes / 3 RGBA32 texels
 const BYTES_PER_LIGHT = FLOATS_PER_LIGHT * 4;
 // Tr2LightManager.cpp:39-40 - the light-list tiles, 16x16 pixels.
@@ -593,7 +593,7 @@ export class Tr2LightManager extends Tr2DeviceResource
   }
 
   /**
-   * Carbon ResolveLightData (cpp:520-620): the TLS flatten is a no-op here
+   * Carbon ResolveLightData and ResolveView (cpp:619-729): the TLS flatten is a no-op here
    * (one array), the volumetric top-16 selection runs exactly as Carbon's -
    * including clearing IS_VOLUMETRIC on the losers so shader and CPU agree -
    * then the shadow-caster half (ported in full, gated by the same
@@ -610,8 +610,9 @@ export class Tr2LightManager extends Tr2DeviceResource
     {
       if (this._records[i].flags & Tr2LightManager.FLAG_IS_VOLUMETRIC)
       {
-        const size = this._ScreenSize(this._records[i]);
-        volumetric.push([ i, Math.min(size, INFINITE_SIZE_CLAMP) ]);
+        let sizeAcross = this._frustum.GetPixelSizeAccrossEst__CenterRadius(this._records[i].position, this._records[i].radius);
+        sizeAcross = sizeAcross === FLOAT_MAX ? 1 << HIGH_QUALITY_ATLAS_SIZE_LOG2 : sizeAcross;
+        volumetric.push([ i, sizeAcross ]);
       }
     }
     volumetric.sort((a, b) => b[1] - a[1]);
@@ -630,7 +631,7 @@ export class Tr2LightManager extends Tr2DeviceResource
   }
 
   /**
-   * Carbon's shadow-caster half of ResolveLightData (cpp:568-620): the
+   * Carbon's shadow-caster half of ResolveView (cpp:676-728): the
    * useDynamicLightsShadows/DISABLED early-out (Carbon ships with the
    * setting FALSE - it is a TRI_REGISTER_SETTING, hence a mutable static
    * here rather than a constant), then filter casters by flag, estimate
@@ -653,10 +654,8 @@ export class Tr2LightManager extends Tr2DeviceResource
     {
       if ((this._records[i].flags & Tr2LightManager.FLAG_CASTS_SHADOWS) !== 0)
       {
-        let sizeAcross = this._frustum
-          ? this._frustum.GetPixelSizeAccrossEst__CenterRadius(this._records[i].position, this._records[i].radius)
-          : 0;
-        if (!Number.isFinite(sizeAcross)) sizeAcross = 1 << HIGH_QUALITY_ATLAS_SIZE_LOG2;
+        let sizeAcross = this._frustum.GetPixelSizeAccrossEst__CenterRadius(this._records[i].position, this._records[i].radius);
+        sizeAcross = sizeAcross === FLOAT_MAX ? 1 << HIGH_QUALITY_ATLAS_SIZE_LOG2 : sizeAcross;
         lightTuples.push({ lightIndex: i, sizeAcross });
       }
     }
@@ -692,7 +691,7 @@ export class Tr2LightManager extends Tr2DeviceResource
   }
 
   /**
-   * Carbon CreateShadowMapAtlas (cpp:442-508): five fitting passes, each
+   * Carbon CreateShadowMapAtlas (cpp:541-607): five fitting passes, each
    * halving entryMaxSize and incrementing the inverse-scale shift; entry
    * MIN size never scales. A failing pass still inserts every remaining
    * light before retrying. Point lights (innerAngle <= 0) take a 3x2
@@ -1646,16 +1645,6 @@ export class Tr2LightManager extends Tr2DeviceResource
     // The fade band sits ABOVE the
     // cutoff - absent at the cutoff, full brightness FADE_SIZE above it.
     return Math.min((size - this._adjustedCutoff) / FADE_SIZE, 1);
-  }
-
-  /**
-   * Returns the light's projected pixel size, or its radius when no frustum is
-   * set.
-   */
-  _ScreenSize(record)
-  {
-    if (!this._frustum) return record.radius;
-    return this._frustum.GetPixelSizeAccross__CenterRadius(record.position, record.radius);
   }
 
   /**
