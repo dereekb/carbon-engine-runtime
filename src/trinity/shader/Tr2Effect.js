@@ -432,6 +432,49 @@ export class Tr2Effect extends Tr2Material
   }
 
   /**
+   * GetHashValue without the parameters the shader annotates IsBlendable, so
+   * two effects that differ only in blendable values hash the same; the
+   * generic post effects merge on it (Tr2PPGenericEffect.cpp:201-212).
+   *
+   * @adapted hashes names and values, as GetHashValue does, where Carbon hashes the option bytes and name pointers.
+   * @returns {number}
+   * Carbon: Tr2Effect::GetNonBlendableHashValue (trinity/trinity/Shader/Tr2Effect.cpp:1549-1580).
+   * @carbon
+   */
+  GetNonBlendableHashValue()
+  {
+    let hash = 0;
+    const path = this.actualEffectFilePath || this.effectFilePath;
+    if (path)
+    {
+      hash = hashFnv1String(path);
+    }
+    for (const option of this.options)
+    {
+      hash = hashFnv1String(option.name, hash);
+      hash = hashFnv1String(option.value, hash);
+    }
+    for (const parameter of this.constParameters)
+    {
+      hash = hashFnv1String(parameter.name, hash);
+      hash = hashFnv1Floats(parameter.value, hash);
+    }
+    for (const parameter of this.parameters)
+    {
+      if (Tr2Effect.getBool(this.shader, parameter.GetParameterName(), "IsBlendable", false))
+      {
+        continue;
+      }
+      hash = parameter.GetHashValue(hash);
+    }
+    for (const resource of this.resources)
+    {
+      hash = resource.GetHashValue(hash);
+    }
+    return hash >>> 0;
+  }
+
+  /**
    * Carbon method GetParameterAnnotations -> PyGetParameterAnnotations (MAP_METHOD).
    *
    * @implemented
