@@ -10,6 +10,7 @@ import { Tr2TimelineController } from "../../trinity/controllers/timeline/Tr2Tim
 import { ITr2Controller } from "../../trinity/controllers/ITr2Controller/ITr2Controller.js";
 import { UnlinkReason } from "../../trinity/controllers/enums.js";
 import { Tr2GStateAnimation } from "../trinity/trinityCore/Tr2GStateAnimation.js";
+import { ExecuteMainThreadActions } from "../../trinity/core/continueOnMainThread.js";
 import "./CjsAvatarSculptOverlay.js";
 import "./animation/CjsAvatarPoseModifier.js";
 
@@ -26,8 +27,9 @@ import "./animation/CjsAvatarPoseModifier.js";
 
 /**
  * A named layer whose weight a graph parameter gives (`SetAnimationLayers`): the layer's name, the graph instance that
- * holds the parameter, and the parameter object.
- * @typedef {{ layer: string, animation: Tr2GStateAnimation, parameter: Tr2GStateParameter }} CjsAvatarLayerParameter
+ * holds the parameter, the parameter object, and its value when the layers were set, which a reset puts back
+ * (`ResetAnimation`).
+ * @typedef {{ layer: string, animation: Tr2GStateAnimation, parameter: Tr2GStateParameter, value: number }} CjsAvatarLayerParameter
  */
 
 
@@ -108,6 +110,14 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     _animationNames = [];
 
     /**
+     * Each row's default clip, by its name and its animation's, as the layers were set (`SetAnimationLayers`): a clip
+     * pick rewrites the row's clip and its name (`SetAnimationLayerClip`), and a reset plays these again
+     * (`ResetAnimation`). Ours (a host's time line).
+     * @type {Array<{ clip: string, name: string }>}
+     */
+    _animationDefaults = [];
+
+    /**
      * The animation's graph instances, one per graph the layer rows name, each holding its graph's parameter objects
      * (`CjsAvatarFactory.SetupAnimation`), in the order the rows first name them; empty for none. A described member,
      * so a walk over the avatar reaches the parameters a curve set binds. A host that drives a graph's layers itself
@@ -166,6 +176,23 @@ export class CjsAvatar extends Tr2IntSkinnedObject
 
     /** Seconds of renderer animation time spent paused; Carbon's `m_totalPauseOffset` (`Tr2GrannyAnimation.h:240`). */
     _totalPauseOffset = 0;
+
+    /**
+     * The clock the avatar's animation time reads, in seconds, in place of the renderer's animation clock; null reads
+     * the renderer's (`SetAnimationClock`). Ours (a host's time line).
+     * @type {(() => number)|null}
+     */
+    _clockSource = null;
+
+    /**
+     * Each playing timeline's reading of the animation time at its last step, while a clock is set: the avatar steps
+     * its timelines by its own clock then (`PrePhysicsUpdate`). Ours (a host's time line).
+     * @type {Map<Tr2TimelineController, number>}
+     */
+    _timelineClocks = new Map();
+
+    /** How many updates the avatar has run (`PrePhysicsUpdate`), frames and host steps alike (`GetUpdateCount`). Ours. */
+    _updateCount = 0;
 
     /**
      * The sculpt zone highlight, shown on the doll (`ShowSculptZone`), which the controller hands the avatar
@@ -381,13 +408,15 @@ export class CjsAvatar extends Tr2IntSkinnedObject
             };
         });
 
+        this._animationDefaults = layers.map((layer, i) => ({ clip: layer.clip, name: this._animationNames[i].clip }));
+
         this._layerParameters = [];
         for (const layer of layers)
         {
             if (layer.parameters === "") continue;
             const animation = this.gStateAnimations.find(value => value.gStateResPath === layer.graph);
             const parameter = animation.parameters.find(value => value.GetNodeName() === layer.parameters && value.GetName() === layer.amount);
-            this._layerParameters.push({ layer: layer.layer, animation, parameter });
+            this._layerParameters.push({ layer: layer.layer, animation, parameter, value: parameter.GetValue() });
         }
 
         updater.AddNotifyTarget(this);
@@ -679,13 +708,13 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         if (this._paused && !pause)
         {
             this._paused = false;
-            this._totalPauseOffset = Tr2Renderer.GetAnimationTime() - this._pauseTime;
+            this._totalPauseOffset = this._ReadAnimationClock() - this._pauseTime;
             this._pauseTime = 0;
         }
         else if (!this._paused && pause)
         {
             this._paused = true;
-            this._pauseTime = Tr2Renderer.GetAnimationTime() - this._totalPauseOffset;
+            this._pauseTime = this._ReadAnimationClock() - this._totalPauseOffset;
         }
 
         this.animationUpdater.TogglePauseAnimations(pause);
@@ -700,7 +729,8 @@ export class CjsAvatar extends Tr2IntSkinnedObject
 
     /**
      * The avatar's animation time, in seconds: the renderer's animation clock (`Tr2Renderer::GetAnimationTime`,
-     * `Tr2Renderer.h:188`) less the time spent paused, or the time pausing held. Its movement actions keep time by it.
+     * `Tr2Renderer.h:188`), or the clock a host set (`SetAnimationClock`), less the time spent paused, or the time
+     * pausing held. Its movement actions keep time by it.
      *
      * Modelled on: Tr2GStateAnimation::GetAnimationTime (trinity/trinity/Tr2GStateAnimation.cpp:1255-1273)
      * Exposed there, private on `Tr2GrannyAnimation` (`Tr2GrannyAnimation.h:175, 237`).
@@ -709,7 +739,167 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     GetAnimationTime()
     {
         if (this._paused) return this._pauseTime;
-        return Tr2Renderer.GetAnimationTime() - this._totalPauseOffset;
+        return this._ReadAnimationClock() - this._totalPauseOffset;
+    }
+
+    /**
+     * The clock the animation time is taken from, in seconds: the host's (`SetAnimationClock`), else the renderer's.
+     * Ours (a host's time line).
+     * @returns {number}
+     */
+    _ReadAnimationClock()
+    {
+        return this._clockSource !== null ? this._clockSource() : Tr2Renderer.GetAnimationTime();
+    }
+
+    /**
+     * Sets the clock the avatar's animation reads, a function answering seconds, or null for the renderer's animation
+     * clock: the avatar's animation time (`GetAnimationTime`), its updater's (`Tr2GrannyAnimation.SetAnimationClock`),
+     * and so its layers, fades and walks. While a clock is set the avatar also steps its timelines (the movement
+     * sequences) by that clock rather than leaving them to BeOS's frame time (`PrePhysicsUpdate`), so a host that runs
+     * the avatar on its own time line moves all of its animation with it, between frames too (`StepAnimation`). Pausing
+     * still holds the time; the time spent paused is forgotten at the change, so a paused avatar stays paused at the time
+     * it held. The clock may run back: the layers hold while it does, and a host replays from earlier by resetting the
+     * animation first (`ResetAnimation`).
+     *
+     * Ours (a host's time line): Carbon's updaters read the device's one animation clock.
+     * @param {(() => number)|null} source The clock.
+     * @returns {void}
+     */
+    SetAnimationClock(source)
+    {
+        this._clockSource = typeof source === "function" ? source : null;
+        this._totalPauseOffset = 0;
+        this._timelineClocks.clear();
+        if (this.animationUpdater !== null) this.animationUpdater.SetAnimationClock(this._clockSource);
+    }
+
+    /**
+     * How many updates the avatar has run (`PrePhysicsUpdate`): one a frame, and one for each step a host takes
+     * between frames (`StepAnimation`). The walk's carry vetoes leaving its state in the update it carried
+     * (`CjsAvatarActionCarry.CanTransition`). Ours.
+     * @returns {number}
+     */
+    GetUpdateCount()
+    {
+        return this._updateCount;
+    }
+
+    /**
+     * Starts one of the avatar's timelines (a movement sequence, `CjsAvatarController.PlayMovementSequence`): while a
+     * clock is set, its steps count from the animation time now (`PrePhysicsUpdate`), as Carbon's start counts from the
+     * frame time (`Tr2TimelineController::Start`).
+     *
+     * Ours (a host's time line).
+     * @param {Tr2TimelineController} timeline The timeline, one of `controllers`.
+     * @returns {void}
+     */
+    StartTimeline(timeline)
+    {
+        timeline.Start();
+        if (this._clockSource !== null) this._timelineClocks.set(timeline, this.GetAnimationTime());
+    }
+
+    /**
+     * Puts the avatar's animation back to where it stood when it was built, keeping its doll and its loaded clips, so a
+     * host can replay what it asked for from a time of its own choosing:
+     *
+     * - each timeline (movement sequence) stops, its time back to 0, and plays again if paused;
+     * - every other controller (the movement) unlinks, which stops its state and its walk (`CjsAvatarActionCarry.Stop`)
+     *   and ends a fade still running (`CjsAvatarActionCrossFade.Unlink`), takes its variables' defaults
+     *   (`Tr2ControllerFloatVariable.Initialize`), links again and, if it played, starts again at its start state, after
+     *   the layers, as the build starts it (`CjsAvatarBuildMovement.setup`);
+     * - the updater's animation time starts again (`Tr2GrannyAnimation.ResetAnimationClock`) and its aim stops
+     *   (`DisableAimBone`); every layer's requests are cleared and the catalogue's rows set up again
+     *   (`_SetupAnimationLayers`): each layer's default clip as the layers were set (`_animationDefaults`), whatever was
+     *   picked since (`SetAnimationLayerClip`), from its start;
+     * - each layer weight's parameter takes the value it had when the layers were set (`SetAnimationLayers`);
+     * - the pause, the time spent paused and the movement home (`movementHome`) are forgotten.
+     *
+     * Synchronous: the clips it plays are loaded. The clock (`SetAnimationClock`) and the place stay as they are, and the
+     * pose shown is the last one drawn until the next update samples.
+     *
+     * Ours (a host's time line): Carbon has no reset of an updater or a state machine; this is what a new avatar's build
+     * leaves, without building one.
+     * @returns {void}
+     */
+    ResetAnimation()
+    {
+        const relink = [];
+        for (let i = 0; i < this.controllers.length; i++)
+        {
+            const controller = this.controllers[i], timeline = BeClasses.DynamicCast(controller, Tr2TimelineController);
+            if (timeline !== null)
+            {
+                timeline.Stop();
+                timeline.Resume();
+                continue;
+            }
+            relink.push({ controller, playing: controller.isPlaying === true });
+            controller.Unlink();
+        }
+        this._timelineClocks.clear();
+
+        this._paused = false;
+        this._pauseTime = 0;
+        this._totalPauseOffset = 0;
+        this.movementHome = null;
+
+        const updater = this.animationUpdater;
+        if (updater !== null)
+        {
+            updater.ResetAnimationClock();
+            updater.DisableAimBone();
+            updater.ClearAnimations();
+            for (const row of this._animationLayers)
+            {
+                if (row.layer === "") continue;
+                const layer = updater.GetAnimationLayer(row.layer);
+                if (layer !== null) layer.ClearAnimations();
+            }
+        }
+        for (let i = 0; i < this._layerParameters.length; i++) this._layerParameters[i].parameter.SetValue(this._layerParameters[i].value);
+        for (let i = 0; i < this._animationDefaults.length; i++)
+        {
+            this._animationLayers[i].clip = this._animationDefaults[i].clip;
+            this._animationNames[i].clip = this._animationDefaults[i].name;
+        }
+        if (updater !== null && this._animationLayers.length > 0) this._SetupAnimationLayers();
+
+        for (const { controller, playing } of relink)
+        {
+            for (let i = 0; i < controller.variables.length; i++) controller.variables[i].Initialize();
+            controller.Link(this);
+            if (playing) controller.Start();
+        }
+    }
+
+    /**
+     * Runs one update of the avatar between frames, at its clock's reading now (`SetAnimationClock`), and draws nothing:
+     * its controllers, updateables and layers, then its bones (`PrePhysicsUpdate`, `PostPhysicsUpdate`), whatever its
+     * `updatePeriod`, since a host's steps are the period; then the actions its controllers queued for the main thread
+     * (the walk's carry, a fade's end), as a frame's scene update runs them (`EveSpaceScene.Update`). A host advances its
+     * clock and steps, in fixed steps, to bring the avatar to a time off-frame (a replay after `ResetAnimation`).
+     * BeOS's frame time does not move, so only what keeps the avatar's animation time moves: with no clock set, a step
+     * samples the renderer's time again.
+     *
+     * Ours (a host's time line).
+     * @returns {void}
+     */
+    StepAnimation()
+    {
+        const period = this.updatePeriod, time = blue.os.GetCurrentFrameTime();
+        this.updatePeriod = 0;
+        try
+        {
+            this.PrePhysicsUpdate(time);
+            this.PostPhysicsUpdate(time, null);
+        }
+        finally
+        {
+            this.updatePeriod = period;
+        }
+        ExecuteMainThreadActions();
     }
 
     /**
@@ -799,8 +989,12 @@ export class CjsAvatar extends Tr2IntSkinnedObject
             this._front.Update(time);
         }
 
-        // Carbon's space object updates its controllers in its update (EveSpaceObject2.cpp:654-657); full detail.
-        for (let i = 0; i < this.controllers.length; i++) this.controllers[i].Update(1);
+        this._updateCount++;
+
+        // Carbon's space object updates its controllers in its update (EveSpaceObject2.cpp:654-657); full detail. With a
+        // clock set, the timelines step by it (SetAnimationClock).
+        if (this._clockSource === null) for (let i = 0; i < this.controllers.length; i++) this.controllers[i].Update(1);
+        else this._UpdateControllersOnClock();
 
         const updateables = this._updateables;
         if (updateables.length > 0)
@@ -818,6 +1012,35 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         }
 
         super.PrePhysicsUpdate(time);
+    }
+
+    /**
+     * The controllers' update while a clock is set (`SetAnimationClock`): each timeline steps by the animation time
+     * since its last step (`Tr2TimelineController.Advance`), from its start when the avatar started it
+     * (`StartTimeline`), else from the first update that finds it playing; every other controller updates as usual.
+     * Ours (a host's time line).
+     * @returns {void}
+     */
+    _UpdateControllersOnClock()
+    {
+        const now = this.GetAnimationTime(), clocks = this._timelineClocks;
+        for (let i = 0; i < this.controllers.length; i++)
+        {
+            const controller = this.controllers[i], timeline = BeClasses.DynamicCast(controller, Tr2TimelineController);
+            if (timeline === null)
+            {
+                controller.Update(1);
+                continue;
+            }
+            if (!timeline.isPlaying)
+            {
+                clocks.delete(timeline);
+                continue;
+            }
+            const last = clocks.has(timeline) ? clocks.get(timeline) : now;
+            clocks.set(timeline, now);
+            timeline.Advance(now - last);
+        }
     }
 
     /**
@@ -841,7 +1064,9 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         this._updateables = [];
         this._animationLayers = [];
         this._animationNames = [];
+        this._animationDefaults = [];
         this._layerParameters = [];
+        this._timelineClocks.clear();
     }
 
     /**

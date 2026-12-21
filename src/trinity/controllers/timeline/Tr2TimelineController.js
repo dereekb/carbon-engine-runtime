@@ -383,6 +383,41 @@ export class Tr2TimelineController extends ITr2ActionController
   }
 
   /**
+   * Ours: advances the timeline by `seconds` of its owner's clock in place of
+   * Blue's frame-time delta, as Update does (`Tr2TimelineController.cpp:171-235`):
+   * scaled by `timeScale`, held while paused, an action whose whole range the
+   * step crosses started and stopped back to back, then each updateable handed
+   * Blue's actual and frame times. The frame time is kept as the last update's,
+   * so an Update after it steps only the frames after it. An owner that keeps
+   * its animation on its own clock steps its timelines by it
+   * (`CjsAvatar.SetAnimationClock`), so a step taken between frames, while
+   * Blue's frame time stands, moves them.
+   * @param {number} seconds Seconds of the owner's clock; a negative step is 0.
+   * @returns {void}
+   */
+  Advance(seconds)
+  {
+    if (!this.isPlaying)
+    {
+      return;
+    }
+    const simTime = blue.os.GetCurrentFrameTime();
+    this._lastUpdateTime = simTime;
+    if (!this.isPaused && seconds > 0)
+    {
+      this._SetTime(this._time + seconds * this.timeScale, true);
+    }
+    if (this._updateables.size)
+    {
+      const realTime = blue.os.GetActualTime();
+      for (const updateable of this._updateables)
+      {
+        updateable.Update(realTime, simTime);
+      }
+    }
+  }
+
+  /**
    * Carbon ShouldSkipUpdate (EveThrottleable.cpp:16-35): whether this object
    * should skip the current update. Tr2TimelineController inherits it unchanged.
    *

@@ -265,6 +265,21 @@ testBoth("a constant pose modifier keeps a pose that holds still", animation =>
   assert.ok(Math.abs(rootX(animation) - 3) < 1e-6);
 });
 
+testBoth("a reset of the animation's clock forgets the held pose, so the next update samples", animation =>
+{
+  animation.PlayAnimation("Still", true, 0);
+  animation.Update(0.1);
+  animation.Update(0.1);
+  const composed = animation._poseVersion;
+
+  animation.ResetAnimationClock();
+  animation.Update(0.1);
+  assert.equal(animation._poseVersion, composed + 1, "sampled again after the reset");
+  assert.ok(Math.abs(rootX(animation) - 3) < 1e-6);
+  animation.Update(0.1);
+  assert.equal(animation._poseVersion, composed + 1, "and held again");
+});
+
 testBoth("the palette is rebuilt only after the pose is composed", animation =>
 {
   animation.PlayAnimation("Move", true, 0);

@@ -404,6 +404,13 @@ export class Tr2GrannyAnimation extends IInitialize
   _lastSampleDeviceTime = null;
 
   /**
+   * Ours: the clock this updater's animation time reads, in seconds, in place of the renderer's animation clock; null
+   * reads the renderer's (SetAnimationClock). A host that keeps an object's animation on its own time line sets it.
+   * @type {(() => number)|null}
+   */
+  _clockSource = null;
+
+  /**
    * Carbon m_poseModifier (Tr2GrannyAnimation.h:230): a NON-OWNING
    * ITr2PoseModifier registration - the modifier must outlive it or be
    * cleared with SetPoseModifier(null) before it goes away.
@@ -1307,7 +1314,7 @@ export class Tr2GrannyAnimation extends IInitialize
     if (this._Sample(deltaTime))
     {
       this._lastSampleTime = animationTime;
-      this._lastSampleDeviceTime = Tr2Renderer.GetAnimationTime();
+      this._lastSampleDeviceTime = this._ReadAnimationClock();
     }
   }
 
@@ -1321,6 +1328,10 @@ export class Tr2GrannyAnimation extends IInitialize
    * Unpausing derives the clock again as `now - (now - pauseTime)` (TogglePauseAnimations), which can round one step
    * below the time the paused samples held: that difference is no recentre, so it is not wrapped by the hour.
    *
+   * A clock a host sets (SetAnimationClock) never recentres, so any negative difference on it is 0: a host that sets
+   * its clock back (a rewind) has the layers hold for that sample, and resets the animation (ResetAnimationClock) to
+   * replay from earlier.
+   *
    * @adapted a negative difference outside a recentre is 0, as Carbon's tick clamps a negative delta to 0 (TriDevice.cpp:812-816)
    * @param {number} earlier The last sample's _GetAnimationTime() reading (`_lastSampleTime`).
    * @returns {number} Seconds, never negative.
@@ -1330,7 +1341,7 @@ export class Tr2GrannyAnimation extends IInitialize
     const elapsed = this._GetAnimationTime() - earlier;
     if (elapsed >= 0) return elapsed;
 
-    if (Tr2Renderer.GetAnimationTime() < this._lastSampleDeviceTime) return Tr2Renderer.GetAnimationTimeElapsed(Tr2Renderer.GetAnimationTime() - elapsed);
+    if (this._clockSource === null && Tr2Renderer.GetAnimationTime() < this._lastSampleDeviceTime) return Tr2Renderer.GetAnimationTimeElapsed(Tr2Renderer.GetAnimationTime() - elapsed);
     return 0;
   }
 
@@ -1351,14 +1362,62 @@ export class Tr2GrannyAnimation extends IInitialize
    * Carbon GetAnimationTime (Tr2GrannyAnimation.h:237, cpp:2004-2011): while paused, the time pausing held; else
    * the renderer's animation clock less the time spent paused.
    *
-   * @implemented
+   * @adapted the clock is the one a host set (SetAnimationClock, `_ReadAnimationClock`) when it set one
    * @returns {number} Seconds.
    * @carbon
    */
   _GetAnimationTime()
   {
     if (this._paused) return this._pauseTime;
-    return Tr2Renderer.GetAnimationTime() - this._totalPauseOffset;
+    return this._ReadAnimationClock() - this._totalPauseOffset;
+  }
+
+  /**
+   * Ours: the clock the animation time is taken from, in seconds: the host's (SetAnimationClock), else the renderer's
+   * animation clock (`Tr2Renderer::GetAnimationTime`, `Tr2Renderer.h:188`).
+   * @returns {number} Seconds.
+   */
+  _ReadAnimationClock()
+  {
+    return this._clockSource !== null ? this._clockSource() : Tr2Renderer.GetAnimationTime();
+  }
+
+  /**
+   * Ours: sets the clock this updater's animation time reads, a function answering seconds, or null for the renderer's
+   * animation clock. Pausing still holds the time and resuming still subtracts the time spent paused, on that clock. The
+   * layers advance by the change in the reading (PrePhysicsAnimation), so the next sample after a change of clock
+   * advances nothing, and the time spent paused is forgotten: a paused updater stays paused at the time it held.
+   * A character whose animation a host keeps on the scene's time line sets it (`CjsAvatar.SetAnimationClock`).
+   * @param {(() => number)|null} source The clock.
+   * @returns {void}
+   */
+  SetAnimationClock(source)
+  {
+    this._clockSource = typeof source === "function" ? source : null;
+    this._totalPauseOffset = 0;
+    this._lastSampleTime = null;
+    this._lastSampleDeviceTime = null;
+  }
+
+  /**
+   * Ours: puts the animation time back to where a new updater's starts: not paused, no time spent paused, and no
+   * sample taken, so the next sample advances nothing; and forgets the pose it held still for (`_StillPoseRequest`), so the
+   * next update samples. The layers' requests are left as they are: the host clears and plays them
+   * (`CjsAvatar.ResetAnimation`).
+   * @returns {void}
+   */
+  ResetAnimationClock()
+  {
+    this._paused = false;
+    this._pauseTime = 0;
+    this._totalPauseOffset = 0;
+    this._lastSampleTime = null;
+    this._lastSampleDeviceTime = null;
+    this._stillRequest = null;
+    this._stillAnimation = null;
+    this._stillModel = null;
+    this._stillTime = 0;
+    this._stillTimeNow = 0;
   }
 
   /**
@@ -2383,6 +2442,8 @@ export class Tr2GrannyAnimation extends IInitialize
    *
    * Each named layer toggles its own pause too (cpp:2027-2030); the base layer runs on the owner's.
    *
+   * @adapted the clock is the one a host set (SetAnimationClock) when it set one; a named layer's own pause still reads
+   *   the renderer's, and nothing reads it (the layer's GetLayerAnimationTime is not ported)
    * @implemented
    * @param {boolean} pause Whether to pause.
    * @returns {void}
@@ -2392,13 +2453,13 @@ export class Tr2GrannyAnimation extends IInitialize
     if (this._paused && !pause)
     {
       this._paused = false;
-      this._totalPauseOffset = Tr2Renderer.GetAnimationTime() - this._pauseTime;
+      this._totalPauseOffset = this._ReadAnimationClock() - this._pauseTime;
       this._pauseTime = 0;
     }
     else if (!this._paused && pause)
     {
       this._paused = true;
-      this._pauseTime = Tr2Renderer.GetAnimationTime() - this._totalPauseOffset;
+      this._pauseTime = this._ReadAnimationClock() - this._totalPauseOffset;
     }
     for (const layer of this._orderedLayers) layer.TogglePauseAnimation(pause);
   }
