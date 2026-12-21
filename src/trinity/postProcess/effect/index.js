@@ -1,3 +1,5 @@
+export * from "./GenericEffectInstance.js";
+export * from "./Tr2AccumulatedGenericEffects.js";
 export * from "./Tr2PPBloomEffect.js";
 export * from "./Tr2PPColorCorrectionEffect.js";
 export * from "./Tr2PPDepthOfFieldEffect.js";

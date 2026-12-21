@@ -8,6 +8,7 @@ import { Tr2RenderContext_GetMainThreadRenderContext } from "../core/context/Tr2
 import { Quality } from "../generated/postProcess/enums.js";
 import { BlueList } from "#blue";
 import { Tr2PPLutEffect } from "./effect/Tr2PPLutEffect.js";
+import { Tr2AccumulatedGenericEffects } from "./effect/Tr2AccumulatedGenericEffects.js";
 
 
 /**
@@ -122,6 +123,14 @@ export class Tr2PostProcess2 extends IRoot
    */
   @type.float32
   sharpeningStrength = 0.5;
+
+  /**
+   * The generic effects the renderer draws, per execution slot, as AccumulateGenericEffects filled them when the
+   * scene merged its post-process sources. Carbon: m_genericEffects (Tr2PostProcess2.h:91).
+   * @type {Tr2AccumulatedGenericEffects}
+   * @carbon
+   */
+  genericEffects = new Tr2AccumulatedGenericEffects();
 
   /**
    * Returns the -1 mip LOD bias temporal anti-aliasing requires when TAA is
