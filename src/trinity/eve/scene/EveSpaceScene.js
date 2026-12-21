@@ -57,6 +57,7 @@ import { convertProjectionCoordToWorldPickRay, screenToProjection } from "../../
 import { EveVisualizeMethod, VisualizerType } from "../../generated/eve/enums.js";
 import { ShadowQuality, Tr2RenderReason } from "../../generated/trinityCore/enums.js";
 import { TriFrustum } from "../../core/view/TriFrustum.js";
+import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
 import { TriShadowFrustum } from "./shadows/TriShadowFrustum.js";
 import { TriShadowOrthoFrustum } from "./shadows/TriShadowOrthoFrustum.js";
 import { Tr2LightManager } from "../../core/lighting/Tr2LightManager.js";
@@ -1755,7 +1756,7 @@ export class EveSpaceScene extends ITr2Scene
    * loop is sequential in Carbon too (cpp:1462-1466). LOD stamping (lodLevel,
    * isVisible, pixel diameters) happens INSIDE each object's UpdateVisibility;
    * per-object display gates live there too - the scene does not pre-filter.
-   * uiObjects are never visited (Carbon never culls them). The camera parent's
+   * uiObjects are not visited here; Render3DUI runs their visibility after the post process. The camera parent's
    * SetTransform is pure decomposition (EveEffectRoot2.cpp:677-680 Decompose)
    * - no composition, so no row-vector operand swap here; this per-gather
    * Sync/Async pair is the camera parent's ONLY update, so its world transform
@@ -2212,15 +2213,71 @@ export class EveSpaceScene extends ITr2Scene
   }
 
   /**
-   * Scene debugging requires the pending debug renderer and global flush port.
+   * Draws the scene's debug information when it has a debug renderer: under the reversed-depth projection, every
+   * debug-renderable object and the camera parent, the static particles, the distance fields and the virtual camera
+   * system add to the debug renderer, which then draws; the renderer's queued debug text and lines follow. The
+   * projection is restored after.
    *
-   * @notImplemented
+   * @implemented
+   * @param {Tr2RenderContext} renderContext The frame's context.
+   * @returns {void}
+   * Carbon: EveSpaceScene::RenderDebugInfo (trinity/trinity/Eve/EveSpaceScene.cpp:4007-4048).
    * @carbon
    */
-  RenderDebugInfo(_renderContext)
+  RenderDebugInfo(renderContext)
   {
-    if (!this.debugRenderer) return;
-    throw new Error("EveSpaceScene.RenderDebugInfo requires the debug renderer BeginRender/EndRender and global flush port.");
+    if (this.debugRenderer)
+    {
+      this.debugRenderer.BeginRender();
+      const bkProjection = mat4.alloc();
+      const reversed = mat4.alloc();
+      mat4.copy(bkProjection, Tr2Renderer.GetProjectionRawTransform());
+      try
+      {
+        Tr2Renderer.SetProjectionTransform(Tr2Renderer.GetReversedDepthProjectionTransform(reversed));
+
+        for (const object of this.objects)
+        {
+          const renderable = BeClasses.DynamicCast(object, ITr2DebugRenderable);
+          if (renderable !== null)
+          {
+            renderable.RenderDebugInfo(this.debugRenderer);
+          }
+        }
+
+        const cameraParent = BeClasses.DynamicCast(this.cameraAttachmentParent, ITr2DebugRenderable);
+        if (cameraParent !== null)
+        {
+          cameraParent.RenderDebugInfo(this.debugRenderer);
+        }
+
+        for (const staticParticles of this.staticParticles)
+        {
+          staticParticles.RenderDebugInfo(this.debugRenderer);
+        }
+
+        for (const distanceField of this.distanceFields)
+        {
+          distanceField.RenderDebugInfo(this.debugRenderer);
+        }
+
+        if (this.virtualCameraSystem)
+        {
+          this.virtualCameraSystem.RenderDebugInfo(this.debugRenderer);
+        }
+
+        this.debugRenderer.EndRender(renderContext);
+
+        Tr2Renderer.RenderDebugInfo(renderContext);
+      }
+      finally
+      {
+        // ON_BLOCK_EXIT (cpp:4013).
+        Tr2Renderer.SetProjectionTransform(bkProjection);
+        mat4.unalloc(reversed);
+        mat4.unalloc(bkProjection);
+      }
+    }
   }
 
   /**
@@ -2665,6 +2722,73 @@ export class EveSpaceScene extends ITr2Scene
 
     // The instanced meshes' screen sizes, last (cpp:2896).
     this.instancedMeshManager.ReportUsedScreenSizes();
+  }
+
+  /**
+   * Draws the scene's 3D UI objects over the finished frame: after the post process, into the destination it left
+   * bound and with no depth buffer. The uiObjects' visibility and renderables are gathered here, with their quads
+   * in a second cycle of the shared quad renderer, into the secondary batches, which are drawn opaque then
+   * transparent and cleared. The scene's debug drawing follows.
+   *
+   * @adapted Carbon's Tr2RenderContext is the backend context; ours reaches AddGpuMarker through GetRenderContextAL().
+   * @param {Tr2RenderContext} renderContext The frame's context.
+   * @returns {void}
+   * Carbon: EveSpaceScene::Render3DUI (trinity/trinity/Eve/EveSpaceScene.cpp:2874-2926).
+   * @carbon
+   */
+  Render3DUI(renderContext)
+  {
+    renderContext.GetRenderContextAL().AddGpuMarker("EveSpaceScene::Render3DUI"); // __FUNCTION__
+
+    const renderables = [];
+    const transparentObjects = [];
+    const esm = renderContext.GetEffectStateManager();
+
+    const frustum = new TriFrustum();
+    frustum.DeriveFrustum(Tr2Renderer.GetViewTransform(), Tr2Renderer.GetViewPosition(), Tr2Renderer.GetProjectionTransform(), esm.GetViewport());
+
+    esm.BeginManagedRendering();
+    esm.ApplyStandardStates(RenderingMode.RM_OPAQUE);
+
+    this.PopulatePerFramePSData(this._perFramePS, renderContext);
+    this.PopulatePerFrameVSData(this._perFrameVS, renderContext);
+
+    for (const object of this.uiObjects)
+    {
+      object.UpdateVisibility(this.updateContext, IDENTITY);
+    }
+
+    for (const object of this.uiObjects)
+    {
+      object.GetRenderables__Impostors(renderables, null);
+    }
+
+    this.GetAllBatchesFromRenderables(renderables, transparentObjects, false, this._secondaryBatches, renderContext);
+    this.PrepareTransparentBatch(transparentObjects, this._secondaryBatches);
+
+    this.UpdateQuadRenderer(frustum, this.uiObjects, renderContext);
+    Tr2QuadRenderer.Instance().GetBatches(TriBatchType.TRIBATCHTYPE_OPAQUE, this._secondaryBatches.get(TriBatchType.TRIBATCHTYPE_OPAQUE));
+    Tr2QuadRenderer.Instance().GetBatches(TriBatchType.TRIBATCHTYPE_ADDITIVE, this._secondaryBatches.get(TriBatchType.TRIBATCHTYPE_ADDITIVE));
+
+    this.FinalizeBatches(this._secondaryBatches);
+    this.UpdateVariableStore();
+
+    this.ApplyPerFrameData(renderContext);
+
+    this.RenderOpaqueBatches(this._secondaryBatches, renderContext);
+
+    renderContext.SetReadOnlyDepth(true);
+    this.RenderTransparentBatches(this._secondaryBatches, renderContext);
+    renderContext.SetReadOnlyDepth(false);
+
+    Tr2QuadRenderer.Instance().DoneRendering(renderContext);
+
+    this.RenderDebugInfo(renderContext);
+
+    esm.EndManagedRendering();
+    esm.ApplyStandardStates(RenderingMode.RM_OPAQUE);
+
+    this.ClearBatches(this._secondaryBatches);
   }
 
   /**
