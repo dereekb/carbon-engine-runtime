@@ -145,7 +145,7 @@ function batchManager(calls)
 {
   // Real enough for Trinity's own walk to run over them and draw nothing.
   const accumulators = new Map([
-    [ OPAQUE, { id: "opaque", GetBatches: () => [] } ],
+    [ OPAQUE, { id: "opaque", GetBatches: () => [], GetGdprBatches: () => [] } ],
     [ DECAL, { id: "decal", GetBatches: () => [] } ]
   ]);
 
@@ -355,7 +355,7 @@ test("transparent then additive follow the opaque family, under RM_ALPHA and RM_
   const { context, calls } = recordingContext();
   const driver = driverOver([]);
   const accumulators = new Map([
-    [ OPAQUE, { id: "opaque", GetBatches: () => [] } ],
+    [ OPAQUE, { id: "opaque", GetBatches: () => [], GetGdprBatches: () => [] } ],
     [ DECAL, { id: "decal", GetBatches: () => [] } ],
     [ TriBatchType.TRIBATCHTYPE_TRANSPARENT, { id: "transparent", GetBatches: () => [] } ],
     [ TriBatchType.TRIBATCHTYPE_ADDITIVE, { id: "additive", GetBatches: () => [] } ]

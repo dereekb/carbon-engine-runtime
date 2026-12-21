@@ -48,6 +48,7 @@ import { Tr2TextureReference } from "../../core/Tr2TextureReference.js";
 import { Tr2RingBuffer } from "../../core/device/Tr2RingBuffer/Tr2RingBuffer.js";
 import { RawData } from "../../core/rawData/RawData.js";
 import { Tr2ShadowMap } from "../../core/Tr2ShadowMap.js";
+import { Tr2SSSSS } from "../../core/Tr2SSSSS.js";
 import { Tr2QuadRenderer } from "../../core/Tr2QuadRenderer/index.js";
 import { IEveSpaceObject2 } from "../IEveSpaceObject2.js";
 import { ITr2SecondaryLightSource } from "../../core/lighting/ITr2SecondaryLightSource.js";
@@ -670,9 +671,9 @@ export class EveSpaceScene extends ITr2Scene
   @type.float32
   planetCameraScale = EvePlanet.scale;
 
-  /** m_sssss (Tr2SSSSSPtr) [READ] */
+  /** m_sssss (Tr2SSSSSPtr) [READ]: the screen-space subsurface scattering, made with the scene (cpp:292). */
   @type.object.ref("Tr2SSSSS")
-  subSurfaceScattering = null;
+  subSurfaceScattering = new Tr2SSSSS();
 
   /** m_shadowQuality (ShadowQuality - enum ShadowQuality) [READWRITE, NOTIFY] */
   @type.int32

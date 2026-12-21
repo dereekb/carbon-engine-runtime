@@ -34,6 +34,7 @@ import { ShadowQuality, SSAOQuality, Tr2VolumerticQuality } from "../../generate
 import { TR2SHADERMODEL } from "#consts/graphics";
 import { Quality } from "../../generated/postProcess/enums.js";
 import { RenderingMode, TriBatchType } from "#consts/graphics";
+import { Tr2RenderContextBase } from "../../core/context/Tr2RenderContextBase.js";
 import { CjsBatchManager } from "../../core/batch/CjsBatchManager.js";
 import { TriFrustum } from "../../core/view/TriFrustum.js";
 import { GpuResourceHandle } from "../../core/Tr2GpuResourcePool/GpuResourceHandle.js";
@@ -1403,7 +1404,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       // copy when the main pass is skipped. It precedes the scene overlay.
       if (offscreen)
       {
-        offscreen.opaque = this._GetOpaqueColorMapIfNeeded(offscreen.size);
+        offscreen.opaque = this._GetOpaqueColorMapIfNeeded(offscreen.size, map ? map.GetAccumulator(TriBatchType.TRIBATCHTYPE_OPAQUE) : null);
         if (offscreen.opaque)
         {
           renderContext.RenderPassHint(new Tr2ColorAttachment(Tr2LoadAction.DONT_CARE, Tr2StoreAction.STORE), null);
@@ -1448,7 +1449,8 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       TelemetryZone.end(zone);
     }
 
-    if (offscreen) offscreen.opaque = this._GetOpaqueColorMapIfNeeded(offscreen.size);
+    const opaqueBatches = map ? map.GetAccumulator(TriBatchType.TRIBATCHTYPE_OPAQUE) : null;
+    if (offscreen) offscreen.opaque = this._GetOpaqueColorMapIfNeeded(offscreen.size, opaqueBatches);
 
     // cpp:550 - the shadow pass's textures as globals, for the main pass.
     if (offscreen && offscreen.shadows) EveSpaceScene.registerWithVariableStore(offscreen.shadows, this._gpuResourcePool);
@@ -1524,6 +1526,14 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
 
         this._opaqueMapReference.SetTexture(opaque);
         Tr2VariableStore.globalStore().RegisterVariableInternal("EveSpaceSceneOpaqueMap", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, this._opaqueMapReference);
+      }
+
+      // EveSpaceScene.cpp:2699-2702: the screen-space subsurface scattering. This is the normal view, whose
+      // subsurfaceScattering is on (EveSceneView.cpp:36); the reflection pass, whose view turns it off (:55), does not
+      // come here. Without gathered batches Carbon's primary batches are empty and the pass returns at once.
+      if (offscreen && opaqueBatches)
+      {
+        this.scene.subSurfaceScattering.SetupScreenSpaceSubSurfaceScattering(renderContext, opaqueBatches, offscreen.color.Get(), opaque, offscreen.depth.Get(), this._gpuResourcePool);
       }
 
       // EveSpaceScene.cpp:2754-2774: cloud composition precedes transparency;
@@ -1785,20 +1795,26 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
 
   /**
    * Carbon's GetOpaqueColorMapIfNeeded (cpp:702-723): a copy of the scene
-   * colour under an upscaling context, at anti-aliasing Medium and above, or
-   * when forced.
+   * colour under an upscaling context, at anti-aliasing Medium and above,
+   * when forced, or when the opaque batches hold an SSSSS technique.
    *
-   * @adapted Carbon also allocates it for a named output and a frame with
-   *   SSSSS opaque batches; neither exists here. Carbon's named-output branch
-   *   looks up "OpaqueColorMap" (cpp:704), a name Validate never accepts
-   *   (cpp:346-355), so it cannot fire (CE-185).
+   * @adapted v7.0.1's shape (cpp:702-723), as the rest of this driver: HEAD (a0d47196, cpp:1009-1035) has the same branches behind the scene-view split's feature-set gate, which is unported.
+   *   Carbon also allocates it for a named output, which does not exist
+   *   here. Carbon's named-output branch looks up "OpaqueColorMap" (cpp:704), a
+   *   name Validate never accepts (cpp:346-355), so it cannot fire (CE-185).
    * @param {{width: number, height: number}} size The render size.
+   * @param {object|null} opaqueBatches The primary opaque accumulator, or null when nothing was gathered.
    * @returns {GpuResourceHandle|null} The copy, or null.
    * @carbon
    */
-  _GetOpaqueColorMapIfNeeded(size)
+  _GetOpaqueColorMapIfNeeded(size, opaqueBatches)
   {
-    const needsOpaqueBackBuffer = this._upscalingContext !== null || this.antiAliasingQuality >= AntiAliasingQuality.Medium || this.forceOpaqueBuffer;
+    let needsOpaqueBackBuffer = this._upscalingContext !== null || this.antiAliasingQuality >= AntiAliasingQuality.Medium || this.forceOpaqueBuffer;
+    if (!needsOpaqueBackBuffer && opaqueBatches)
+    {
+      // If there are SSSSS batches, we need an opaque back buffer
+      needsOpaqueBackBuffer = Tr2RenderContextBase.TechniqueInBatch(opaqueBatches.GetGdprBatches(), "SSSSS") || Tr2RenderContextBase.TechniqueInBatch(opaqueBatches.GetBatches(), "SSSSS");
+    }
 
     if (!needsOpaqueBackBuffer) return null;
 

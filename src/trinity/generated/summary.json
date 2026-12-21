@@ -1,8 +1,8 @@
 {
   "outRoot": "src/trinity/generated",
   "classes": {
-    "written": 7,
-    "skipped": 740
+    "written": 6,
+    "skipped": 741
   },
   "enums": {
     "written": 15,
@@ -3406,6 +3406,11 @@
     },
     {
       "family": "trinityCore",
+      "className": "Tr2SSSSS",
+      "reason": "hand-maintained source exists"
+    },
+    {
+      "family": "trinityCore",
       "className": "Tr2StreamingBitmapSaver",
       "reason": "hand-maintained source exists"
     },
@@ -6319,11 +6324,6 @@
       "file": "trinity/generated/raytracing/Tr2RaytracingPipelineStateManager.js"
     },
     {
-      "className": "Tr2SSSSS",
-      "family": null,
-      "file": "trinity/generated/trinityCore/Tr2SSSSS.js"
-    },
-    {
       "className": "Tr2TransientTextureReference",
       "family": null,
       "file": "trinity/generated/trinityCore/Tr2TransientTextureReference.js"
@@ -8238,6 +8238,11 @@
     {
       "family": "trinityCore",
       "className": "Tr2SSAO",
+      "reason": "hand-maintained source exists"
+    },
+    {
+      "family": "trinityCore",
+      "className": "Tr2SSSSS",
       "reason": "hand-maintained source exists"
     },
     {
