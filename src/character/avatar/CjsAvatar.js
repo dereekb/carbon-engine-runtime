@@ -832,15 +832,17 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * `updatePeriod`, since a host's steps are the period; then the actions its controllers queued for the main thread
      * (the walk's carry, a fade's end), as a frame's scene update runs them (`EveSpaceScene.Update`). A host advances its
      * clock and steps, in fixed steps, to bring the avatar to a time off-frame (a replay after `ResetAnimation`).
-     * BeOS's frame time does not move, so only what keeps the avatar's animation time moves: with no clock set, a step
-     * samples the renderer's time again.
+     * The step is taken at the Blue time the frames last handed the avatar (`_lastUpdateTime`), which does not move, so
+     * only what keeps the avatar's animation time moves: with no clock set, a step samples the renderer's time again. It
+     * is not BeOS's frame time: a host may update the avatar on a scene time of its own, and a step that stamped the
+     * later wall clock would make every frame after it look early and be refused (`Tr2SkinnedObject.PrePhysicsUpdate`).
      *
      * Ours (a host's time line).
      * @returns {void}
      */
     StepAnimation()
     {
-        const period = this.updatePeriod, time = blue.os.GetCurrentFrameTime();
+        const period = this.updatePeriod, time = this._lastUpdateTime;
         this.updatePeriod = 0;
         try
         {
