@@ -157,6 +157,28 @@ test("StepAnimation updates the avatar between frames whatever its update period
     assert.equal(timeline.GetTime(), time);
 });
 
+test("a step between frames leaves the frames after it updating, on a scene time far behind BeOS's too", t =>
+{
+    const avatar = new CjsAvatar();
+    t.after(() => avatar.Destruct());
+    avatar.SetAnimationClock(() => 3);
+
+    // A frame's update is refused when its time is before the last one's (Tr2SkinnedObject.PrePhysicsUpdate and
+    // PostPhysicsUpdate): the time of the last accepted one is what tells.
+    const frame = time =>
+    {
+        avatar.PrePhysicsUpdate(time);
+        avatar.PostPhysicsUpdate(time, null);
+        return avatar._lastUpdateTime;
+    };
+    t.mock.method(blue.os, "GetCurrentFrameTime", () => 307521327851000);
+    avatar.StepAnimation();
+    assert.equal(frame(10000000), 10000000, "the first frame after a step taken before any frame");
+    avatar.StepAnimation();
+    assert.equal(avatar._lastUpdateTime, 10000000, "a step does not move the frames' time");
+    assert.equal(frame(10160000), 10160000, "the next frame after a step");
+});
+
 test("ResetAnimation puts the movement back at its start state with its variables' defaults, stops and unpauses the timelines, and forgets the pause and the home", t =>
 {
     const avatar = new CjsAvatar();
