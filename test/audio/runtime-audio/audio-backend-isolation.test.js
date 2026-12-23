@@ -12338,7 +12338,7 @@ test("failed and stopped capped loads release their pending reservations", async
   await tick();
 });
 
-test("custom future-scheduled Sound limits fail closed before acquisition", async () =>
+test("custom delayed Sound limits are admitted at the post", async () =>
 {
   let acquisitions = 0;
   const { emitter, backend, finished } = Harness({
@@ -12370,12 +12370,12 @@ test("custom future-scheduled Sound limits fail closed before acquisition", asyn
     1,
     0,
     emitter,
-    "unsupported_delayed_cap",
+    "delayed_cap",
   );
 
   await tick();
 
-  assert.equal(acquisitions, 0);
+  assert.equal(acquisitions, 1);
   assert.deepEqual(finished, [ playingID ]);
   assert.equal(backend.GetPlayingCount(), 0);
 });

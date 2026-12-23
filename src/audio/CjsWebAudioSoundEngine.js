@@ -2432,7 +2432,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
     /**
      * Admits a program's authored playback limits before any asynchronous
-     * media request, then applies the evictions the arbiter chose.
+     * media request, then applies the evictions the arbiter chose. Ours: a
+     * delayed Sound (a gun's distance delay) is admitted here too, and
+     * holds its slots through its delay.
      */
     _ReserveSfxProgram(record, program)
     {
@@ -2446,19 +2448,10 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 ? operation.selections ?? []
                 : [])
             {
-                if (selection.voiceLimits === undefined)
+                if (selection.voiceLimits !== undefined)
                 {
-                    continue;
-                }
-                CjsAudioBackendSfxVoiceLimitLedger.Validate(
-                    selection.voiceLimits,
-                );
-                // The builder never limits a delayed Sound: admission happens
-                // at post time and cannot hold a slot for a future start.
-                if (Number(selection.delayMs) > 0)
-                {
-                    throw new TypeError(
-                        "Resolved SFX voice limit is unsupported",
+                    CjsAudioBackendSfxVoiceLimitLedger.Validate(
+                        selection.voiceLimits,
                     );
                 }
             }

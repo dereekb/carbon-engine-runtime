@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsWebAudioSoundEngine } from "../../../npm/dist/audio/index.js";
+import { CjsSfxEngine, CjsWebAudioSoundEngine } from "../../../npm/dist/audio/index.js";
 import { FakeDynamicsCompressor } from "../../support/webAudioNodes.js";
 
 // The backend's arbiter for EVE's authored Wwise playback limits (SFX graph v3
@@ -221,9 +221,10 @@ const CURVE = { scaling: 2, points: [ { x: 0, value: 0 }, { x: 1000, value: -96 
 
 /**
  * A backend whose every event is one limited Sound. `sounds[eventName]` gives
- * the Sound's `voiceLimits`, `priority`, `virtualVoice`, `loop` and duration.
+ * the Sound's `voiceLimits`, `priority`, `virtualVoice`, `loop`, `delayMs` and
+ * duration. With an `engine` (a CjsSfxEngine) its graph resolves the events.
  */
-function Harness(sounds)
+function Harness(sounds, engine = null)
 {
   const context = FakeContext();
   const finished = [];
@@ -239,6 +240,7 @@ function Harness(sounds)
       spatial: true,
       dryVolumeCurve: CURVE,
       loop: sound.loop ?? true,
+      ...(sound.delayMs ? { delayMs: sound.delayMs } : {}),
       ...(sound.voiceLimits ? { voiceLimits: sound.voiceLimits } : {}),
       ...(sound.priority ? { priority: sound.priority } : {}),
       ...(sound.virtualVoice ? { virtualVoice: sound.virtualVoice } : {}),
@@ -247,22 +249,25 @@ function Harness(sounds)
   const backend = new CjsWebAudioSoundEngine({
     context,
     isLoop: () => false,
-    resolveSfxProgram: (_eventID, eventName) => [ {
-      kind: "play",
-      actionIndex: 0,
-      selections: [ selectionOf(eventName) ],
-    } ],
+    resolveSfxProgram: (_eventID, eventName, controls) => engine
+      ? engine.ResolveProgram(eventName, controls)
+      : [ {
+        kind: "play",
+        actionIndex: 0,
+        selections: [ selectionOf(eventName) ],
+      } ],
     loadBuffer: async (_eventID, eventName, _controls, program) => ({
       voices: program.flatMap(operation => operation.selections ?? [])
         .filter(selection => selection.voiceLimitRejected !== true)
         .map(selection => ({
-          buffer: { duration: sounds[eventName].duration ?? 10 },
-          programSlotId: "0:0",
+          buffer: { duration: sounds[eventName]?.duration ?? 10 },
+          programSlotId: selection.programSlotId ?? "0:0",
           actionIndex: selection.actionIndex,
           leafIndex: selection.leafIndex,
           loop: selection.loop,
           spatial: true,
           dryVolumeCurve: CURVE,
+          ...(selection.delayMs ? { delayMs: selection.delayMs } : {}),
         })),
     }),
   });
@@ -675,4 +680,104 @@ test("malformed limits refuse the program before any reservation", () =>
   backend.RegisterGameObj(1);
   backend.PostEvent(7, 1, 0, emitter, "bad");
   assert.equal(backend.GetVoiceLimitReport().admitted, 0);
+});
+
+const Near = (actual, expected, message) =>
+  assert.ok(Math.abs(actual - expected) < 1e-9, `${message}: ${actual}, expected ${expected}`);
+
+test("a delayed Sound holds its slot from the post and starts at its delay", async () =>
+{
+  const { context, emitter, backend } = Harness({
+    gun: { loop: false, delayMs: 300, voiceLimits: [ limit("10", 1, "kill-oldest") ] },
+  });
+
+  backend.RegisterGameObj(1);
+  backend.PostEvent(7, 1, 0, emitter, "gun");
+  assert.equal(backend.GetVoiceLimitReport().members, 1, "admitted at the post");
+  await Settle();
+
+  assert.equal(context.sources.length, 1);
+  Near(context.sources[0].startedAt, 0.3, "the start waits out the delay");
+  assert.equal(backend.GetVoiceLimitReport().members, 1);
+});
+
+test("kill-oldest cancels a start still waiting out its delay", async () =>
+{
+  const { context, finished, emitter, backend } = Harness({
+    gun: { loop: false, delayMs: 300, voiceLimits: [ limit("10", 1, "kill-oldest") ] },
+  });
+
+  backend.RegisterGameObj(1);
+  const first = backend.PostEvent(7, 1, 0, emitter, "gun");
+  await Settle();
+  context.currentTime = 0.1;
+  backend.PostEvent(7, 1, 0, emitter, "gun");
+  await Settle();
+
+  assert.equal(context.sources.length, 2);
+  Near(context.sources[0].stoppedAt, 0.1, "the pending start is cancelled at once");
+  Near(context.sources[1].startedAt, 0.4, "the newcomer waits out its own delay");
+  context.sources[0].onended();
+  await Settle();
+  assert.deepEqual(finished, [ first ]);
+  assert.equal(backend.GetVoiceLimitReport().members, 1);
+  assert.equal(backend.GetVoiceLimitReport().killed, 1);
+});
+
+test("reject-newest refuses a newcomer while the member waits out its delay", async () =>
+{
+  const { context, emitter, backend } = Harness({
+    gun: { loop: false, delayMs: 300, voiceLimits: [ limit("10", 1, "reject-newest") ] },
+  });
+
+  backend.RegisterGameObj(1);
+  backend.PostEvent(7, 1, 0, emitter, "gun");
+  await Settle();
+  context.currentTime = 0.1;
+  backend.PostEvent(7, 1, 0, emitter, "gun");
+  await Settle();
+
+  assert.equal(context.sources.length, 1, "the newcomer never loads");
+  assert.equal(context.sources[0].stoppedAt, null);
+  assert.equal(backend.GetVoiceLimitReport().rejected, 1);
+});
+
+test("a gun's limited Sound under a distance-driven container delay plays at a distance", async () =>
+{
+  // EVE's shape: the Initial Delay curve sits on the container, so the library
+  // keeps the Sound's limits.
+  const engine = new CjsSfxEngine({
+    graph: {
+      schemaVersion: 3,
+      events: { gun: [ { nodeId: "1" } ] },
+      programs: {},
+      nodes: {
+        "1": {
+          type: "blend",
+          children: [ "2" ],
+          rtpcCurves: [ {
+            curveId: 1,
+            rtpc: "Outburst_Distance",
+            scope: "game-object",
+            defaultValue: 0,
+            property: "initialDelay",
+            points: [
+              { x: 0, value: 0, interpolation: 4 },
+              { x: 100000, value: 0.3, interpolation: 4 },
+            ],
+          } ],
+        },
+        "2": { type: "sound", mediaId: "100", voiceLimits: [ limit("2", 2, "kill-oldest") ] },
+      },
+    },
+  });
+  const { context, emitter, backend } = Harness({}, engine);
+
+  backend.RegisterGameObj(1);
+  backend.SetRTPCValue("Outburst_Distance", 50000, 1);
+  backend.PostEvent(7, 1, 0, emitter, "gun");
+  await Settle();
+
+  assert.equal(context.sources.length, 1, "the event is not dropped");
+  Near(context.sources[0].startedAt, 0.15, "half the curve's delay at 50 km");
 });

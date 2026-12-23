@@ -40,7 +40,7 @@ graph.
 | Whole build throws | Bus parsing failure; invalid Bus RTPC curve; invalid or unsupported active Bus State definition; missing STMG transition data for a used Bus State group; non-additive STMG filter behavior with Bus State filters; invalid ducking rule; invalid routed Bus effect slot or failed effect parsing; missing or cyclic Bus ancestry on any routed Sound or Music Track; a NodeBase aux-inheritance cycle; unmatched requested language; music bank or music-event failures | `buildFromBanks()` rejects. No partial library is returned. |
 | One event omitted | Any throw while lowering the event: unsupported node, action, form or name; missing target; cycle | Listed in `diagnostics.omittedEvents` with the reason. The event is absent from `events`, `programs` and `eventMedia`. |
 | One event partly kept | The single bounded Crossfade-to-Layer shape (see *Bounded fallback*) | Listed in `diagnostics.approximatedEvents`. |
-| Field omitted | Unqualified `sourceEffects`, an RTPC-driven limit counter, delayed `voiceLimits`, leaf `spatial`/`dryVolumeCurve`, NodeBase State group with an unsupported property or accumulation, non-Game-Parameter or non-renderable NodeBase RTPC | Only that field is absent. The node still plays. |
+| Field omitted | Unqualified `sourceEffects`, an RTPC-driven limit counter, `voiceLimits` on a Sound with a delay of its own (which delays: *Playback limits*), leaf `spatial`/`dryVolumeCurve`, NodeBase State group with an unsupported property or accumulation, non-Game-Parameter or non-renderable NodeBase RTPC | Only that field is absent. The node still plays. |
 | Action omitted | Voice Volume, Pitch, or LPF/HPF element target absent from every loaded NodeBase | Dropped as a no-op. The event's other actions remain. |
 
 An event whose only actions are of unknown types produces no program and is
@@ -303,9 +303,10 @@ the projection constants here; the backend reads `scope`, not bits.
 `OmitFutureScheduledVoiceLimits` then removes all three fields from Sounds
 and timed silences reachable through a positive Play delay (including its
 randomizer maximum), a positive own Initial Delay or Initial Delay RTPC, a
-Continuous Delay with a positive duration, or any Continuous Crossfade:
-admission happens at selection time, and a limited delayed selection would
-refuse its whole event.
+Continuous Delay with a positive duration, or any Continuous Crossfade. A
+container's Initial Delay (fixed, random or RTPC-driven, as on EVE's guns and
+gun impacts) is not among them: a Sound under one keeps its limits, and the
+backend admits it at the post and holds its slots through the delay.
 
 The SFX graph is emitted at `schemaVersion: 3`; the library's top-level
 `schemaVersion` stays 2.

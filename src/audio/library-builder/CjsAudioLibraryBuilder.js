@@ -1338,9 +1338,12 @@ function LowerSfxGraph({
 
 // Playback limiting is evaluated when Wwise starts the pending Sound, not when
 // an earlier delayed action or Crossfade prefetch first selects its media. The
-// browser arbiter currently admits at selection time, so keep those future
-// scheduling shapes out of the authored-limit projection (Sounds and timed
-// silences alike: a limited delayed selection would refuse its whole event).
+// browser arbiter admits at selection time, so keep these future scheduling
+// shapes out of the authored-limit projection (Sounds and timed silences
+// alike): a delayed Play action, the Sound's own Initial Delay, Continuous
+// Delay and Crossfade. A container's Initial Delay is not one of them: the
+// Sounds under it keep their limits, and the backend holds their slots through
+// the delay.
 function OmitFutureScheduledVoiceLimits(events, programs, nodes)
 {
     const visited = new Set();
