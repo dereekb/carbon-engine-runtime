@@ -83,28 +83,23 @@ float4 GetAvatarHairDetailedBlendedOutput( float3 color, float alpha, float eyeD
 // Shadow
 // --------------------------------------------------------------------------------------------------
 
-// The sun cascades' caster: depth only. It cuts as the shipped Shadow stage
-// does: half the pixels in a 2x2-pixel checkerboard, so the hair casts a
-// partial shadow, and, where DecalClip is above 0.5, every pixel whose alpha,
-// DiffuseMap.a times MaterialDiffuseColor.a combined with the cut mask by
-// CutMaskInfluence (a blend below 1, their overlap at 1 and above), is under
-// 0.98; it writes 0 as the quad v5 caster does.
+// The sun cascades' caster: depth only. The alpha is the shipped Shadow
+// stage's, DiffuseMap.a times MaterialDiffuseColor.a combined with the cut mask
+// by CutMaskInfluence (a blend below 1, their overlap at 1 and above); every
+// pixel under 0.5 is discarded, as in the plain hair's caster, and it writes 0
+// as the quad v5 caster does.
+// Departure: no 2x2-pixel checkerboard, which the shipped stage cut for a partial shadow in an interior spot map: a sun cascade's texel is centimetres wide, so it printed squares on the hair and the face.
+// Departure: the cut at 0.5 whatever DecalClip is, in place of the shipped 0.98 where DecalClip is above 0.5: Main's second pass draws the hair under 0.98, so what shows casts.
 // Departure: no caster distance and slope in the colour, which the shipped stage wrote for interior shadow maps.
 float4 AvatarHairDetailedShadowPS( SkinShadowVSOutput input ) : SV_Target0
 {
-    float2 dither = frac( ( input.position.xy - 0.5 ) * 0.5 ) - 0.25;
-    if( dither.x * dither.y < 0.0 )
-    {
-        discard;
-    }
-
     float baseAlpha = DiffuseMap.Sample( DiffuseMapSampler, input.texCoord.xy ).a * MaterialDiffuseColor.a;
     // As shipped (res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarhair_detailed):
     // the vertex stage writes 0 in TEXCOORD0.zw, so the cut-mask read samples a
     // corner of the map; no content sets the influence.
     float cutMask = CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r;
     float alpha = CutMaskInfluence < 1.0 ? lerp( baseAlpha, cutMask, CutMaskInfluence ) : saturate( baseAlpha + cutMask - 1.0 );
-    if( DecalClip > 0.5 && alpha < 0.98 )
+    if( alpha < 0.5 )
     {
         discard;
     }

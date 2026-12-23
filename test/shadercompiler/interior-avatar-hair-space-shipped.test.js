@@ -17,8 +17,8 @@
 // - What each pass writes: fogged, gamma-raised sRGB colour, alpha 1 and the velocity in pass 0, the shipped alpha
 //   and no velocity in pass 1.
 // - Coverage: pass 0 keeps DiffuseMap.a 0.98 and above, pass 1 the rest but 0, on both sides; Depth keeps pass 0's
-//   pixels and writes its shading normal; Shadow discards the shipped Shadow's pixels, the checkerboard and the cut
-//   that DecalClip turns on.
+//   pixels and writes its shading normal; Shadow keeps every pixel whose alpha is 0.5 and above, whatever DecalClip
+//   is, without the shipped Shadow's checkerboard (departures).
 // - The vertex stage on a skinned grid, TEXCOORD7 among its varyings; through the Shadow technique's real vertex
 //   stages the cut mask is read at TEXCOORD0.zw = 0, a corner of the map, as shipped.
 // - The dxt5n effects differ from the plain-named ones only in the normal fetch, on both sides.
@@ -595,7 +595,7 @@ test("what the passes write: the colour fogged by the eye distance, raised to ga
 });
 
 // ---------------------------------------------------------------- coverage
-test("coverage: each Main pass keeps the shipped pass's pixels; Depth keeps pass 0's; Shadow discards the shipped Shadow's pixels, the checkerboard and the cut DecalClip turns on", { skip }, async () =>
+test("coverage: each Main pass keeps the shipped pass's pixels; Depth keeps pass 0's; Shadow keeps every pixel of alpha 0.5 and above, without the shipped checkerboard and whatever DecalClip is", { skip }, async () =>
 {
     const c = hairCase(1111);
     const covered = target => Array.from({ length: W * H }, (_, p) => target[p * 4] !== SENTINEL);
@@ -618,6 +618,8 @@ test("coverage: each Main pass keeps the shipped pass's pixels; Depth keeps pass
     assert.equal(result.Main + result["Main/1"], W * H - zeroAlpha(1111));
 
     const checker = Array.from({ length: W * H }, (_, p) => (p % W) % 2 === Math.floor(p / W) % 2);
+    /** @type {Object<number, boolean[]>} What our caster keeps at each influence, DecalClip off. */
+    const byInfluence = {};
     for (const DecalClip of [ 0, 1 ])
     {
         for (const CutMaskInfluence of [ 0, 0.35, 1, 1.4 ])
@@ -628,21 +630,26 @@ test("coverage: each Main pass keeps the shipped pass's pixels; Depth keeps pass
             const [ s ] = await draw(pipelines.shippedShadow, shadowBound, { records: c.records });
             const [ o ] = await draw(pipelines.oursShadow, oursResources(ours.get("Shadow"), { ...c, material }), { records: c.records });
             const name = `Shadow, DecalClip ${DecalClip}, CutMaskInfluence ${CutMaskInfluence}`;
-            assert.deepEqual(covered(o), covered(s), name);
-            assert.ok(covered(s).every((k, p) => !k || checker[p]), name);
-            result[name] = count(covered(s));
+            const [ kept, shippedKept ] = [ covered(o), covered(s) ];
+            // The shipped caster keeps half the pixels, a checkerboard, and under DecalClip only alpha 0.98 and above.
+            assert.ok(shippedKept.every((k, p) => !k || checker[p]), name);
+            // Where DecalClip cuts, what the shipped one keeps is above 0.98, so ours keeps it too.
+            if (DecalClip) assert.ok(shippedKept.every((k, p) => !k || kept[p]), name);
+            result[name] = count(kept);
+            result[`shipped ${name}`] = count(shippedKept);
+            byInfluence[CutMaskInfluence] ??= kept;
+            assert.deepEqual(kept, byInfluence[CutMaskInfluence], `${name}: DecalClip changes nothing`);
         }
     }
     measured.push([ "coverage", 1111, result ]);
-    for (const CutMaskInfluence of [ 0, 0.35, 1, 1.4 ]) assert.equal(result[`Shadow, DecalClip 0, CutMaskInfluence ${CutMaskInfluence}`], W * H / 2);
-    // With DecalClip on and the cut mask counting for nothing, the checkerboard's pixels of DiffuseMap.a 0.98 and above
-    // are kept; with the cut mask counting, fewer.
-    const decal = result["Shadow, DecalClip 1, CutMaskInfluence 0"];
-    assert.ok(decal > 300 && decal < W * H / 2 - 300, `DecalClip 1, CutMaskInfluence 0: ${decal}`);
-    for (const CutMaskInfluence of [ 0.35, 1, 1.4 ])
+    // With the cut mask counting for nothing the alpha is DiffuseMap.a: Main's pass 0 pixels (0.98 and above) all cast,
+    // the fringe's from 0.5 up cast too, and the rest do not.
+    const plain = result["Shadow, DecalClip 0, CutMaskInfluence 0"];
+    assert.ok(plain > result.Main && plain < W * H - 300, `CutMaskInfluence 0: ${plain} of ${W * H}, pass 0 ${result.Main}`);
+    for (const CutMaskInfluence of [ 1, 1.4 ])
     {
-        const kept = result[`Shadow, DecalClip 1, CutMaskInfluence ${CutMaskInfluence}`];
-        assert.ok(kept < decal, `DecalClip 1, CutMaskInfluence ${CutMaskInfluence}: ${kept}`);
+        const kept = result[`Shadow, DecalClip 0, CutMaskInfluence ${CutMaskInfluence}`];
+        assert.ok(kept < plain, `CutMaskInfluence ${CutMaskInfluence}: ${kept}`);
     }
 });
 
@@ -728,15 +735,16 @@ test("our Main vertex stage gives the shipped one's varyings on a skinned grid, 
     assert.ok(zw > 500 && objectMoved > 500);
 });
 
-test("through the Shadow technique's real vertex stages the cut follows CutMaskMap's corner at ( 0, 0 ), on both sides alike", { skip }, async () =>
+test("through the Shadow technique's real vertex stages the cut follows CutMaskMap's corner at ( 0, 0 ), on both sides", { skip }, async () =>
 {
     const { shippedBound, oursBound, geometry } = gridScene();
     const shippedShadow = await pipeline(shipped.get("Shadow").vertex, shipped.get("Shadow").pixel, { buffers: GRID_LAYOUT });
     const oursShadow = await pipeline(ours.get("Shadow").vertex, ours.get("Shadow").pixel, { buffers: GRID_LAYOUT });
-    // DiffuseMap.a 1, so with CutMaskInfluence 0.5 the alpha is 0.5 + 0.5 * the cut mask, under 0.98 below 0.96.
+    // DiffuseMap.a 1, so with CutMaskInfluence 0.9 the alpha is 0.1 + 0.9 * the cut mask: 1 where it is 1, and 0.1, under
+    // both cuts (the shipped 0.98 and our 0.5), where it is 0.
     const diffuse = texture("rgba32float", W, H, new Float32Array(W * H * 4).fill(1), 16);
     const cutMask = corner => { const data = new Float32Array(W * H * 4).fill(1 - corner); data.set([ corner, 0, 0, 1 ], 0); return texture("rgba32float", W, H, data, 16); };
-    const material = { MaterialDiffuseColor: [ 1, 1, 1, 1 ], CutMaskInfluence: [ 0.5 ], DecalClip: [ 1 ] };
+    const material = { MaterialDiffuseColor: [ 1, 1, 1, 1 ], CutMaskInfluence: [ 0.9 ], DecalClip: [ 1 ] };
     const covered = target => target.filter((v, i) => i % 4 === 0 && v !== SENTINEL).length;
     const result = {};
     for (const corner of [ 1, 0 ])
@@ -745,13 +753,16 @@ test("through the Shadow technique's real vertex stages the cut follows CutMaskM
         const [ s ] = await draw(shippedShadow, { ...shippedBound, "pixel:cb0": uniformBuffer(localConstants(shipped.get("Shadow"), shipped.get("Shadow").pixel, material)), cb2: uniformBuffer(registers(15, { 14: [ 0, 0, 1, 10 ] })), t0: diffuse, t1: map }, geometry);
         const [ o ] = await draw(oursShadow, { ...oursBound, "pixel:cb0": uniformBuffer(localConstants(ours.get("Shadow"), ours.get("Shadow").pixel, material)), DiffuseMap: diffuse, CutMaskMap: map }, geometry);
         result[`corner ${corner}`] = [ covered(s), covered(o) ];
-        assert.deepEqual(Array.from(o).map((v, i) => i % 4 === 0 && v !== SENTINEL), Array.from(s).map((v, i) => i % 4 === 0 && v !== SENTINEL), `corner ${corner}`);
+        // Every pixel the shipped caster keeps ours keeps, and without its checkerboard about twice as many.
+        assert.ok(s.every((v, i) => i % 4 !== 0 || v === SENTINEL || o[i] !== SENTINEL), `corner ${corner}`);
     }
     measured.push([ "cut mask at the corner", 0, result ]);
-    // The corner texel 1 and the rest 0: nothing is cut but the checkerboard, though the mask is 0 nearly everywhere.
+    // The corner texel 1 and the rest 0: nothing is cut but the shipped one's checkerboard, though the mask is 0 nearly
+    // everywhere.
     assert.ok(result["corner 1"][0] > 200, `${result["corner 1"][0]} pixels kept`);
+    assert.ok(result["corner 1"][1] > 1.8 * result["corner 1"][0], `${result["corner 1"]} pixels kept`);
     // The corner texel 0 and the rest 1: everything is cut, though the mask is 1 nearly everywhere.
-    assert.equal(result["corner 0"][0], 0);
+    assert.deepEqual(result["corner 0"], [ 0, 0 ]);
 });
 
 // ---------------------------------------------------------------- dxt5n

@@ -80,15 +80,16 @@ AvatarSpaceOutput SkinSingleMainPS( SkinVSOutput input )
 // Shadow
 // --------------------------------------------------------------------------------------------------
 
-// The sun cascades' caster: depth only. It cuts as the shipped Shadow stage
-// does, the cut mask alone combined with an alpha of 1 (no DiffuseMap),
-// discarded below 0.753 whatever DecalClip is, and writes 0 as the quad v5
+// The sun cascades' caster: depth only. The alpha is the shipped Shadow
+// stage's, the cut mask alone combined with an alpha of 1 (no DiffuseMap),
+// discarded below 0.753 where Main discards, and it writes 0 as the quad v5
 // caster does.
+// Departure: the cut only where DecalClip is above 0.5, as in Main and Depth, in place of the shipped stage's cut whatever DecalClip is.
 // Departure: no caster distance and slope in the colour, which the shipped stage wrote for interior shadow maps.
 float4 SkinSingleShadowPS( SkinShadowVSOutput input ) : SV_Target0
 {
     float alpha = CombineCutMaskAlpha( 1.0, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
-    ClipCutMask( alpha, true );
+    ClipCutMask( alpha, DecalClip > 0.5 );
     return float4( 0.0, 0.0, 0.0, 0.0 );
 }
 

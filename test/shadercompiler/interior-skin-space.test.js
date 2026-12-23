@@ -86,6 +86,7 @@ const CASTER_STATES = {
  * @property {Object<string, [boolean, string[]]>} textures The shipped material textures: sRGB, and the annotations
  *   (all bool true).
  * @property {Object<string, string[]>} pixelResources What each pass's pixel stage binds.
+ * @property {string} [unread] A shipped material constant our effect does not read (a departure).
  * @property {{ main: string, mainNames: string[], passNames: Object<string, string[]>, shadowNames?: string[] }}
  *   stageConstants The title of the per-stage constants test, and the material constants the Main and Shadow pixel
  *   stages read, and Main's later passes' by pass; no Shadow names without a Shadow technique.
@@ -182,9 +183,9 @@ const DOUBLE = {
     },
     stageConstants: {
         passNames: {},
-        main: "the Main pixel stage reads the shipped Main's 20 constants; MaterialDiffuseColor is the Shadow stage's alone",
+        main: "the Main pixel stage reads the shipped Main's 20 constants; MaterialDiffuseColor is the Shadow stage's alone, which reads DecalClip too (a departure)",
         mainNames: Object.keys(DOUBLE_CONSTANTS).filter(n => n !== "MaterialDiffuseColor"),
-        shadowNames: [ "CutMaskInfluence", "MaterialDiffuseColor" ]
+        shadowNames: [ "CutMaskInfluence", "DecalClip", "MaterialDiffuseColor" ]
     },
     skinSampler: [ 3, 2, 2, 1, 1, 3, 4 ],
     // FresnelLookupMap's static sampler (DiffuseScatterSampler).
@@ -261,9 +262,9 @@ const SINGLE = {
     },
     stageConstants: {
         passNames: {},
-        main: "the Main pixel stage reads the shipped Main's 14 constants; Shadow reads CutMaskInfluence alone, as shipped",
+        main: "the Main pixel stage reads the shipped Main's 14 constants; Shadow reads CutMaskInfluence, as shipped, and DecalClip (a departure)",
         mainNames: Object.keys(SINGLE_CONSTANTS),
-        shadowNames: [ "CutMaskInfluence" ]
+        shadowNames: [ "CutMaskInfluence", "DecalClip" ]
     },
     skinSampler: [ 3, 2, 2, 1, 1, 3, 4 ],
     // BeckmannLookup's static sampler (DiffuseScatterSampler).
@@ -705,7 +706,8 @@ const EYE_WETNESS_DXT5N = { ...EYE_WETNESS, name: "the space eye wetness dxt5n",
 // The detailed hair's shipped constants, with the sRGB flag of the first stage that reads each: MaterialDiffuseColor,
 // HairSpecularColor1 and HairSpecularColor2 are Main pass 0's, sRGB, and Carbon's GetConstant takes that first match
 // for pass 1 and Shadow. The shipped containers of skinnedavatarhair_detailed and skinnedavatarhair_detailed_dxt5n list
-// the same inputs, so both effects take one table but for the names.
+// the same inputs, so both effects take one table but for the names. Not the shipped DecalClip: only the shipped Shadow
+// read it, and our caster cuts at alpha 0.5 whatever it is (a departure).
 const HAIR_CONSTANTS = {
     TransformUV0: [ 4, [ 0, 0, 1, 1 ], false ],
     MaterialDiffuseColor: [ 4, [ 1, 1, 1, 1 ], true ],
@@ -717,12 +719,11 @@ const HAIR_CONSTANTS = {
     HairSpecularFactors2: [ 4, [ 0.5, Math.fround(0.01), 100, 1 ], false ],
     HairSpecularColor2: [ 4, [ 1, 1, 1, 1 ], true ],
     TangentMapParameters: [ 4, [ 1, 0, 0, 0 ], false ],
-    CutMaskInfluence: [ 1, [ 0 ], false ],
-    DecalClip: [ 1, [ 0 ], false ]
+    CutMaskInfluence: [ 1, [ 0 ], false ]
 };
 
 // What both Main pixel stages read: the shipped ones' ten constants.
-const HAIR_MAIN_NAMES = Object.keys(HAIR_CONSTANTS).filter(n => n !== "CutMaskInfluence" && n !== "DecalClip");
+const HAIR_MAIN_NAMES = Object.keys(HAIR_CONSTANTS).filter(n => n !== "CutMaskInfluence");
 
 // What both Main pixel stages bind: the four maps and the V5 Main pass's scene inputs, without SSAO (hair applies none).
 const HAIR_MAIN_RESOURCES = [ "NormalMap", "SpecularMap", "DiffuseMap", "TangentMap", ...MAIN_SCENE_RESOURCES.filter(r => r !== "SSAOMap") ];
@@ -749,9 +750,9 @@ const HAIR = {
         HairSpecularFactors2: [ [ "Component1", "Specular2 Additive Strength" ], [ "Component2", "Specular2 Shift" ], [ "Component3", "Specular2 Power" ], [ "Component4", "Specular2 Multiplied Strength" ], [ "Group", "Hair" ], [ "SasUiDescription", "( Specular2 Strength Additive, Specular2 Shift, Specular2 Power, Specular2 Strength Modulation )" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
         HairSpecularColor2: [ [ "Group", "Hair" ], [ "SasUiDescription", "The second specular color" ], [ "SasUiVisible", true ], [ "Tr2sRGB", true ], [ "UIWidget", "Color" ] ],
         TangentMapParameters: [ [ "Component1", "Tangent map rotation scale" ], [ "Component2", "Tangent map bias" ], [ "Component3", "-" ], [ "Component4", "-" ], [ "Group", "Hair" ], [ "SasUiDescription", "( Tangent map rotation scale, tangent map rotation bias, unused )" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
-        CutMaskInfluence: [ [ "Group", "Cutmask" ], [ "SasUiDescription", "" ], [ "SasUiVisible", true ] ],
-        DecalClip: [ [ "Group", "DecalClip" ], [ "SasUiDescription", "Decal clipping = 1.0, Opaque clipping = 0.0" ], [ "SasUiVisible", true ] ]
+        CutMaskInfluence: [ [ "Group", "Cutmask" ], [ "SasUiDescription", "" ], [ "SasUiVisible", true ] ]
     },
+    unread: "DecalClip",
     // TangentMap has no annotations.
     textures: {
         NormalMap: [ false, [ "SasUiVisible" ] ],
@@ -768,10 +769,10 @@ const HAIR = {
         Shadow: [ "DiffuseMap", "CutMaskMap" ]
     },
     stageConstants: {
-        main: "Main's two pixel stages read the shipped ones' 10 constants; Shadow reads MaterialDiffuseColor, CutMaskInfluence and DecalClip, as shipped",
+        main: "Main's two pixel stages read the shipped ones' 10 constants; Shadow reads MaterialDiffuseColor and CutMaskInfluence, not the shipped one's DecalClip (a departure)",
         mainNames: HAIR_MAIN_NAMES,
         passNames: { "Main/1": HAIR_MAIN_NAMES },
-        shadowNames: [ "CutMaskInfluence", "DecalClip", "MaterialDiffuseColor" ]
+        shadowNames: [ "CutMaskInfluence", "MaterialDiffuseColor" ]
     },
     lit: "Main",
     skinSampler: [ 3, 2, 2, 1, 1, 3, 4 ],
@@ -1006,7 +1007,7 @@ for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, PORTRAIT, EYE, GLASS, EYE_WE
     // as the shipped glass container has GlassTransparencyColor. Picking's objectId and areaId are not autoregistered,
     // as shipped, and not material; SPACE_PICKING's test checks them.
     const picking = new Set(SPACE_PICKING.constants.map(([ constantName ]) => constantName));
-    test(`${name}: the material constants are the shipped ${count}, with the shipped types, defaults and sRGB flags`, () =>
+    test(`${name}: the material constants are the shipped ${count}${table.unread ? ` (not ${table.unread})` : ""}, with the shipped types, defaults and sRGB flags`, () =>
     {
         const seen = new Map();
         for (const technique of webgpu.description.techniques)

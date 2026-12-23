@@ -58,7 +58,6 @@ float4 HairSpecularColor2 < string Group = "Hair"; string SasUiDescription = "Th
 float4 TangentMapParameters < string Component1 = "Tangent map rotation scale"; string Component2 = "Tangent map bias"; string Component3 = "-"; string Component4 = "-"; string Group = "Hair"; string SasUiDescription = "( Tangent map rotation scale, tangent map rotation bias, unused )"; bool SasUiVisible = true; string UIWidget = "VectorMixed"; > = float4( 1.0, 0.0, 0.0, 0.0 );
 // The Shadow stage's.
 float CutMaskInfluence < string Group = "Cutmask"; string SasUiDescription = ""; bool SasUiVisible = true; > = 0.0;
-float DecalClip < string Group = "DecalClip"; string SasUiDescription = "Decal clipping = 1.0, Opaque clipping = 0.0"; bool SasUiVisible = true; > = 0.0;
 
 Texture2D TangentMap;
 Texture2D CutMaskMap <bool SasUiVisible = true;>;
