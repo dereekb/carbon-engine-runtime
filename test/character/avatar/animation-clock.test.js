@@ -425,7 +425,10 @@ test("a reset avatar replayed on the same clock poses as a fresh one: a walk, a 
 
         const freshController = Controller(), fresh = await LoadDefault(t, freshController, "female"), freshTime = { now: 0 };
         fresh.avatar.SetAnimationClock(() => freshTime.now);
-        Replay(freshController, fresh.avatar, freshTime, 0, 6, requests);
+        // 0.1 s into the walk, while its cross-fade runs, then on.
+        Replay(freshController, fresh.avatar, freshTime, 0, 0.6, requests);
+        const fading = Palette(fresh.avatar);
+        Replay(freshController, fresh.avatar, freshTime, 0.6 + STEP, 6, requests.slice(1));
         const expected = Palette(fresh.avatar);
 
         const resetController = Controller(), reset = await LoadDefault(t, resetController, "female"), resetTime = { now: 0 };
@@ -438,4 +441,9 @@ test("a reset avatar replayed on the same clock poses as a fresh one: a walk, a 
         Replay(resetController, reset.avatar, resetTime, 0, 6, requests);
         assert.ok(PaletteDifference(Palette(reset.avatar), expected) < 1e-4, "the replay poses as the fresh avatar: " + PaletteDifference(Palette(reset.avatar), expected));
         assert.equal(resetController.GetMovementListData().state, freshController.GetMovementListData().state);
+
+        // Stopped in the walk's cross-fade: it starts from the reset's rest pose, not from the pose drawn before it.
+        resetController.ResetAnimation();
+        Replay(resetController, reset.avatar, resetTime, 0, 0.6, requests);
+        assert.ok(PaletteDifference(Palette(reset.avatar), fading) < 1e-4, "a replay inside a fade poses as the fresh avatar: " + PaletteDifference(Palette(reset.avatar), fading));
     });

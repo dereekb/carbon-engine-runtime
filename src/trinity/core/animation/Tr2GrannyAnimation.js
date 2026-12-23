@@ -1264,13 +1264,21 @@ export class Tr2GrannyAnimation extends IInitialize
 
   /**
    * Ours: puts the animation time back to where a new updater's starts: not paused, no time spent paused, and no
-   * sample taken, so the next sample advances nothing; and forgets the pose it held still for (`_StillPoseKey`), so the
-   * next update samples. The layers' requests are left as they are: the host clears and plays them
+   * sample taken, so the next sample advances nothing; forgets the pose it held still for (`_StillPoseKey`), so the
+   * next update samples; and puts the bones back to the rig's rest pose, as a new updater's are, so nothing that starts
+   * from the last pose (a movement's cross-fade, `GetSampledPose`, and its carry, `GetBoneWorldTransform`) starts from
+   * one sampled before the reset. The layers' requests are left as they are: the host clears and plays them
    * (`CjsAvatar.ResetAnimation`).
    * @returns {void}
    */
   ResetAnimationClock()
   {
+    this._sampledPose = null;
+    if (this._runtimeModel)
+    {
+      this._resetPose();
+      this._composePose();
+    }
     this._paused = false;
     this._pauseTime = 0;
     this._totalPauseOffset = 0;

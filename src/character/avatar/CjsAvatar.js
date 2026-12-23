@@ -770,7 +770,8 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * - the pause, the time spent paused and the movement home (`movementHome`) are forgotten.
      *
      * Synchronous: the clips it plays are loaded. The clock (`SetAnimationClock`) and the place stay as they are, and the
-     * pose shown is the last one drawn until the next update samples.
+     * bones stand in the rig's rest pose until the next update samples (`Tr2GrannyAnimation.ResetAnimationClock`), so a
+     * fade or a carry in the replay starts from what a new avatar's would, whatever was drawn before.
      *
      * Ours (a host's time line): Carbon has no reset of an updater or a state machine; this is what a new avatar's build
      * leaves, without building one.
