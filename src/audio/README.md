@@ -163,10 +163,12 @@ loads, by the backend's arbiter (`internal/CjsAudioBackendSfxVoiceLimitLedger.js
   now and the outcome counts since start.
 
 Admission is at post time, so a kill-oldest decision is made before the
-newcomer is audible (Wwise decides at voice start); the gap is the media load.
-Cancellation, failed loading, Stop and natural completion release the
-reservation. A limited selection with a positive delay throws, so a limit is
-never reserved early.
+newcomer is audible (Wwise decides at voice start); the gap is the media load
+or the Sound's delay, whichever ends later. A delayed Sound (a gun's distance
+delay) holds its slots from the post, and evicting or stopping it before its
+start cancels the start. A parked loop that gets its slot back before its delay
+is up starts at once. Cancellation, failed loading, Stop and natural completion
+release the reservation.
 
 **Continuous containers.** Disabled and Delay advance after the whole selected
 batch ends (Delay then waits its sampled duration). Trigger Rate arms the next
