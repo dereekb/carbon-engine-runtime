@@ -118,7 +118,7 @@ AvatarSpaceOutput EyeShaderMainPS( SkinVSOutput input )
     float3 color = GetEyeShaderSpaceColor( surface, input.worldPosition, input.position.xy );
 
     // Departure: no saturate and power of 1 / 2.2 on the lit colour.
-    return GetAvatarSpaceOutput( color, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
+    return GetAvatarSpaceOutput( color, 1.0, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
 }
 
 // --------------------------------------------------------------------------------------------------

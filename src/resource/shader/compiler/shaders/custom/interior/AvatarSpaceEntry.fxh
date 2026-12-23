@@ -41,16 +41,19 @@ struct AvatarSpaceOutput
 };
 
 // The output of a lit colour: fog by the distance to the eye, gamma
-// brightness and the sRGB encode, as a space object writes them, alpha 1, and
-// the velocity from the pixel and its position last frame.
+// brightness and the sRGB encode, as a space object writes them, the alpha the
+// caller gives, and the velocity from the pixel and its position last frame.
+// An effect with a cut mask passes its cut-mask alpha, as its shipped stage
+// writes it: brows, lashes and eye shadow are transparent areas of the skin
+// effects and blend by it. The effect cannot tell which batch it is drawn in,
+// so its opaque areas write it too; they do not blend. The others pass 1.
 // Departure: fog, gamma brightness and the sRGB encode, as a space object writes them.
 // Departure: none of the shipped stage's own output: its filmic curve or saturate, and its power of 1 / 2.2 where it has one.
-// Departure: alpha 1, in place of the shipped alpha (the cut-mask alpha, where the effect has one).
-AvatarSpaceOutput GetAvatarSpaceOutput( float3 color, float eyeDistance, float2 vpos, float4 lastClipPosition )
+AvatarSpaceOutput GetAvatarSpaceOutput( float3 color, float alpha, float eyeDistance, float2 vpos, float4 lastClipPosition )
 {
     color = ApplyFog( color, GetFogFactor( eyeDistance, PerFramePS ), PerFramePS );
     AvatarSpaceOutput output;
-    output.color = float4( LinearToSRGB( ApplyGammaBrightness( color, PerFramePS ) ), 1.0 );
+    output.color = float4( LinearToSRGB( ApplyGammaBrightness( color, PerFramePS ) ), alpha );
     output.velocity = float4( GetVelocity( vpos, lastClipPosition, PerFramePS ), 0.0, 1.0 );
     return output;
 }

@@ -83,7 +83,7 @@ AvatarSpaceOutput AvatarLinearMainPS( SkinVSOutput input )
     float alpha = CombineCutMaskAlpha( surface.baseAlpha, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
     ClipCutMask( alpha, DecalClip > 0.5 );
 
-    return GetAvatarSpaceOutput( color, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
+    return GetAvatarSpaceOutput( color, alpha, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
 }
 
 // --------------------------------------------------------------------------------------------------

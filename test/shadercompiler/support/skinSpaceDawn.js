@@ -924,3 +924,20 @@ struct Out { @location(0) a: vec4<f32>, @location(1) b: vec4<f32> };
 export const SHIPPED_VARYINGS = "@location(1) uv: vec4<f32>, @location(2) n: vec4<f32>, @location(3) t: vec4<f32>, @location(4) b: vec4<f32>, @location(5) e: vec4<f32>, @location(6) p: vec4<f32>";
 /** Our vertex stage's varyings, as dumpPS inputs. */
 export const OURS_VARYINGS = "@location(0) uv: vec4<f32>, @location(1) n: vec3<f32>, @location(2) t: vec3<f32>, @location(3) b: vec3<f32>, @location(4) e: vec4<f32>, @location(5) p: vec3<f32>";
+
+/**
+ * The largest difference between two targets' alphas, over the pixels both draws kept.
+ *
+ * @param {Float32Array} a One target's RGBA texels.
+ * @param {Float32Array} b The other's.
+ * @returns {number} The largest absolute difference; 0 where no pixel is kept by both.
+ */
+export function alphaDifference(a, b)
+{
+    let worst = 0;
+    for (let i = 0; i < a.length; i += 4)
+    {
+        if (a[i] !== SENTINEL && b[i] !== SENTINEL) worst = Math.max(worst, Math.abs(a[i + 3] - b[i + 3]));
+    }
+    return worst;
+}

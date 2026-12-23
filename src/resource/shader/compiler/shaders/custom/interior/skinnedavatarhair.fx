@@ -99,7 +99,7 @@ AvatarSpaceOutput AvatarHairPlainMainPS( AvatarHairVSOutput input )
 
     ClipAvatarHairPlain( alpha );
     // Departure: no saturate on the lit colour.
-    return GetAvatarSpaceOutput( color, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
+    return GetAvatarSpaceOutput( color, 1.0, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
 }
 
 // --------------------------------------------------------------------------------------------------

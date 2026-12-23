@@ -17,7 +17,8 @@
 // - The cube reflection, on (with a mip chain and a mip that varies across the pixels), off, and off for a negative
 //   intensity.
 // - Negative controls change one input of ours and must differ.
-// - The clip: Main and Depth discard the pixels the shipped Main discards, and Shadow those the shipped Shadow does.
+// - The clip: Main and Depth discard the pixels the shipped Main discards, and Shadow those the shipped Shadow does;
+//   Main writes the shipped Main's alpha, which brows, lashes and eye shadow blend by.
 // - Ours against our linear BRDF (custom/interior/skinnedavatarbrdflinear.fx) fed the same stored inputs: the sRGB decode
 //   makes the two compute the same colour.
 // - The vertex stages are the skins' (SkinVertex.fxh), whose shipped bytecode is this effect's too, and the skin
@@ -36,7 +37,7 @@ import { readEffectAnalysis } from "../../npm/dist/resource/formats/carbonEffect
 import { readLibraryFile } from "../../scripts/shadercompiler/compile-library.mjs";
 import {
     W, H, SENTINEL, DIFFUSE_TOLERANCE, LIGHTS, direction, hash, texture, skinMaps, makeRecords, setup, drawLit, litCase,
-    draw, pipeline, uniformBuffer, registers, localConstants, shippedResources, oursResources, compileOurs, recordOursVS
+    draw, pipeline, uniformBuffer, registers, localConstants, shippedResources, oursResources, compileOurs, recordOursVS, alphaDifference
 } from "./support/skinSpaceDawn.js";
 
 after(releaseDevice);
@@ -419,14 +420,16 @@ test("negative controls: our library row moved, our lobe powers swapped, our vie
     }
 });
 
-test("Main and Depth discard the pixels the shipped Main discards, and Shadow those the shipped Shadow discards", { skip }, async () =>
+test("Main and Depth discard the pixels the shipped Main discards, Main writes its alpha, and Shadow discards those the shipped Shadow discards", { skip }, async () =>
 {
     const { maps } = makeMaps(606);
     const records = makeRecords(606, direction(LIGHTS[0]));
     const covered = target => Array.from({ length: W * H }, (_, p) => target[p * 4] !== SENTINEL);
     const count = mask => mask.filter(Boolean).length;
     // Over all the settings, how many pixels the clipped draws kept and discarded, so the comparisons are not empty.
-    const totals = { mainKept: 0, mainDiscarded: 0, shadowKept: 0, shadowDiscarded: 0 };
+    const totals = { mainKept: 0, mainDiscarded: 0, shadowKept: 0, shadowDiscarded: 0, blended: 0 };
+    // The largest difference between the alpha our Main writes and the shipped one's, which the transparent areas blend by.
+    let alpha = 0;
     for (const DecalClip of [ 0, 1 ])
     {
         for (const CutMaskInfluence of [ 0, 0.35, 1, 1.4 ])
@@ -440,6 +443,8 @@ test("Main and Depth discard the pixels the shipped Main discards, and Shadow th
             const [ oursDepth ] = await draw(pipelines.oursDepth, oursResources(ours.get("Depth"), c), { records });
             assert.deepEqual(covered(oursMain), covered(shippedMain), `Main, ${label}`);
             assert.deepEqual(covered(oursDepth), covered(shippedMain), `Depth, ${label}`);
+            alpha = Math.max(alpha, alphaDifference(oursMain, shippedMain));
+            totals.blended += Array.from({ length: W * H }, (_, p) => p * 4).filter(p => oursMain[p] !== SENTINEL && oursMain[p + 3] < 0.99).length;
             const kept = count(covered(shippedMain));
             if (DecalClip)
             {
@@ -467,8 +472,9 @@ test("Main and Depth discard the pixels the shipped Main discards, and Shadow th
             }
         }
     }
-    measured.push([ "coverage", 606, totals ]);
+    measured.push([ "coverage", 606, { ...totals, alpha } ]);
     for (const [ name, value ] of Object.entries(totals)) assert.ok(value > 1000, `${name} ${value}`);
+    assert.ok(alpha < 1e-6, `Main's alpha differs from the shipped one by ${alpha}`);
 });
 
 test("report the measured differences", { skip }, () =>
