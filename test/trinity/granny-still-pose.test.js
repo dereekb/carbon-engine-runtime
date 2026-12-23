@@ -16,14 +16,16 @@ import { TriGeometryRes } from "../../npm/dist/trinity/resources/index.js";
 const identity3 = [ 1, 0, 0, 0, 1, 0, 0, 0, 1 ];
 const identity4 = [ 0, 0, 0, 1 ];
 
-/** The clips, as the knots and samples of Root's position; its orientation and scale are constant in each. */
+/** The clips, as the knots and samples of a bone's position (Root's, or `bone`'s); its orientation and scale are constant. */
 const CLIPS = {
   // Three equal samples on a linear curve: still, though not degree 0.
   Still: { knots: [ 0, 1, 2 ], samples: [ 3, 0, 0, 3, 0, 0, 3, 0, 0 ] },
   Hold: { knots: [ 0 ], samples: [ 7, 0, 0 ], step: true },
   Move: { knots: [ 0, 2 ], samples: [ 0, 0, 0, 10, 0, 0 ] },
   // A step curve with two knots steps from 1 to 2: not still.
-  Steps: { knots: [ 0, 1 ], samples: [ 1, 0, 0, 2, 0, 0 ], step: true }
+  Steps: { knots: [ 0, 1 ], samples: [ 1, 0, 0, 2, 0, 0 ], step: true },
+  // Child's, and no track of Root's.
+  Reach: { knots: [ 0 ], samples: [ 4, 0, 0 ], step: true, bone: "Child" }
 };
 
 /** A gr2 payload of a two-bone rig with the clips. */
@@ -48,7 +50,7 @@ function createResource()
       trackGroups: [ {
         name: "Ship",
         transformTracks: [ {
-          name: "Root",
+          name: clip.bone ?? "Root",
           position: curve(clip.knots, clip.samples, 3, clip.step ? 0 : 1),
           orientation: curve([ 0 ], identity4, 4, 0),
           scaleShear: curve([ 0 ], identity3, 9, 0)
@@ -270,14 +272,31 @@ testBoth("a reset of the animation's clock forgets the held pose, so the next up
   animation.PlayAnimation("Still", true, 0);
   animation.Update(0.1);
   animation.Update(0.1);
-  const composed = animation._poseVersion;
 
   animation.ResetAnimationClock();
+  assert.equal(rootX(animation), 0, "the palette stands in the rest pose until then");
+  const composed = animation._poseVersion;
   animation.Update(0.1);
   assert.equal(animation._poseVersion, composed + 1, "sampled again after the reset");
   assert.ok(Math.abs(rootX(animation) - 3) < 1e-6);
   animation.Update(0.1);
   assert.equal(animation._poseVersion, composed + 1, "and held again");
+});
+
+testBoth("after a reset a named layer poses as on a new updater, without what its last clip left in the composite pose", animation =>
+{
+  animation.AddAnimationLayer("face", 1);
+  for (const bone of [ "Root", "Child" ]) animation.GetAnimationLayer("face").AddBone(animation, bone);
+  assert.equal(animation.PlayLayerAnimation("face", "Hold", true, 0, 0, 1, true), true);
+  animation.Update(0.1);
+  assert.ok(Math.abs(rootX(animation) - 7) < 1e-6);
+
+  animation.ResetAnimationClock();
+  animation.GetAnimationLayer("face").ClearAnimations();
+  assert.equal(animation.PlayLayerAnimation("face", "Reach", true, 0, 0, 1, true), true);
+  animation.Update(0.1);
+  assert.ok(Math.abs(childOffset(animation) - 4) < 1e-6);
+  assert.equal(rootX(animation), 0, "Reach has no track for Root");
 });
 
 testBoth("the palette is rebuilt only after the pose is composed", animation =>
