@@ -9,7 +9,6 @@ import { type } from "#schema";
 import { CcpTime, IInitialize, INotify } from "#blue";
 import { Tr2SkinnedObject } from "../trinityCore/Tr2SkinnedObject.js";
 import { Tr2PerObjectDataSkinned, TR2_MAX_BONES_PER_MESHAREA } from "../trinityCore/Tr2PerObjectDataSkinned.js";
-import { Tr2PerAreaDataSkinned } from "../trinityCore/Tr2PerAreaDataSkinned.js";
 import { Tr2Renderer } from "../../../trinity/core/Tr2Renderer.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../../trinity/core/context/Tr2RenderContext.js";
 import { CreateLodAllocations } from "../../../trinity/core/mesh/TriGeometryResAllocations.js";
@@ -205,13 +204,44 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
   static scratch = { vec3_0: vec3.create(), vec3_1: vec3.create(), vec3_2: vec3.create(), vec3_3: vec3.create(), vec3_4: vec3.create(), quat_0: quat.create(), quat_1: quat.create(), mat4_0: mat4.create() };
 
   /**
+   * What draws the object in a scene of another layout, or null: it answers `GetPerObjectData` and `GetSortValue` in
+   * the object's place. Ours: Carbon draws no interior object in a space scene.
+   * @type {{ GetPerObjectData: function(object): (object|null), GetSortValue: function(): number }|null}
+   */
+  _drawHost = null;
+
+  /**
+   * Sets or clears what draws the object in a scene of another layout (`_drawHost`). Ours:
+   * `CjsSpaceInteriorDynamic` is one.
+   *
+   * @param {object|null} host The host, or null.
+   * @returns {void}
+   */
+  SetDrawHost(host)
+  {
+    this._drawHost = host;
+  }
+
+  /**
+   * Where the object sorts among transparent renderables: `Tr2SkinnedObject`'s 0, or its draw host's answer.
+   *
+   * @adapted a draw host answers in its place (ours)
+   * @returns {number} The sort value.
+   */
+  GetSortValue()
+  {
+    return this._drawHost === null ? super.GetSortValue() : this._drawHost.GetSortValue();
+  }
+
+  /**
    * Carbon GetPerObjectData (h:75, cpp:184-191): display-gated local lighting.
    *
-   * @implemented
+   * @adapted a draw host answers in its place (ours)
    * @carbon
    */
   GetPerObjectData(accumulator)
   {
+    if (this._drawHost !== null) return this._drawHost.GetPerObjectData(accumulator);
     return this.visualModel && this.DoDisplay()
       ? this.GetPerObjectDataGpuSkinning(accumulator, this._lightSet, this.GetSkinningTransform())
       : null;
@@ -260,6 +290,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    *   picking revision did (92483097^, cpp:272): our objectId picking reads it
    *   (Tr2RenderContext.eveSpacePickingFramework), so without it every skinned
    *   object picked as candidate 0.
+   * @adapted the per-object data makes each area's data (CreatePerAreaData), as the area's register layout belongs to it; Carbon allocates a Tr2PerAreaDataSkinned directly (cpp:266)
    * @carbon
    */
   GetBatches(batches, batchType, perObjectData, _reason)
@@ -300,7 +331,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
         if (!area.GetDisplay() || !area.GetMaterialInterface()) continue;
         const count = area.GetJointCount();
         if (count > TR2_MAX_BONES_PER_MESHAREA) continue;
-        const data = new Tr2PerAreaDataSkinned();
+        const data = perObjectData.CreatePerAreaData(area); // @adapted: Carbon allocates a Tr2PerAreaDataSkinned here (cpp:266)
         data.SetPickingPointer(perObjectData.GetPickingPointer());
         data.SetUserData(perObjectData.GetUserData());
         const mapping = area.GetJointMappingAnimRig();
