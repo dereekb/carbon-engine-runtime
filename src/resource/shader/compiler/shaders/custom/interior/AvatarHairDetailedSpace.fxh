@@ -90,6 +90,11 @@ float4 GetAvatarHairDetailedBlendedOutput( float3 color, float alpha, float eyeD
 // DiffuseMap.a times MaterialDiffuseColor.a combined with the cut mask by
 // CutMaskInfluence (a blend below 1, their overlap at 1 and above), is under
 // 0.98; it writes 0 as the quad v5 caster does.
+// Ours: with the solid hair shadow (CharacterSpaceSceneData.y 2, CjsSpaceInterior.HAIR_SHADOW_SOLID) it discards every
+// pixel whose alpha is under 0.5 and no other, as the plain hair's caster does: no checkerboard, which was made for a
+// partial shadow in an interior spot map and prints squares on the hair and the face from a sun cascade's
+// centimetre-wide texels, and no cut at 0.98 under DecalClip, as Main's second pass draws the hair under 0.98, so what
+// shows casts.
 // Departure: no caster distance and slope in the colour, which the shipped stage wrote for interior shadow maps.
 // Ours: one 2x2 Bayer rank, 0 to 3, of a pixel's low or high position bits.
 float HairBayerRank( float2 bits )
@@ -103,7 +108,9 @@ float4 AvatarHairDetailedShadowPS( SkinShadowVSOutput input ) : SV_Target0
     // Ours: with the hair shadow dither on (CharacterSpaceSceneData.y, CjsSpaceInterior's characterHairShadowDither
     // setting), a pixel casts where the map's alpha passes its 4x4 Bayer threshold in shadow-map pixels, so a card casts
     // as much as it covers; off, the shipped 2x2 checkerboard.
-    if( CharacterSpaceSceneData.y > 0.5 )
+    // Ours: the solid hair shadow takes neither pattern; its cut is the alpha's, below.
+    bool solid = CharacterSpaceSceneData.y > 1.5;
+    if( !solid && CharacterSpaceSceneData.y > 0.5 )
     {
         float2 pixel = floor( input.position.xy );
         float rank = 4.0 * HairBayerRank( 2.0 * frac( pixel * 0.5 ) ) + HairBayerRank( floor( 2.0 * frac( pixel * 0.25 ) ) );
@@ -112,7 +119,7 @@ float4 AvatarHairDetailedShadowPS( SkinShadowVSOutput input ) : SV_Target0
             discard;
         }
     }
-    else
+    else if( !solid )
     {
         float2 dither = frac( ( input.position.xy - 0.5 ) * 0.5 ) - 0.25;
         if( dither.x * dither.y < 0.0 )
@@ -127,7 +134,7 @@ float4 AvatarHairDetailedShadowPS( SkinShadowVSOutput input ) : SV_Target0
     // corner of the map; no content sets the influence.
     float cutMask = CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r;
     float alpha = CutMaskInfluence < 1.0 ? lerp( baseAlpha, cutMask, CutMaskInfluence ) : saturate( baseAlpha + cutMask - 1.0 );
-    if( DecalClip > 0.5 && alpha < 0.98 )
+    if( solid ? alpha < 0.5 : ( DecalClip > 0.5 && alpha < 0.98 ) )
     {
         discard;
     }

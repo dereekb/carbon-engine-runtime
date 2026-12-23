@@ -702,14 +702,14 @@ export function shippedResources(shipped, c)
  * tile lights; ambient, environment map and SH 0; SSAO 1; fog 0 and gamma 1.
  *
  * @param {SkinTechnique} ours One of our techniques.
- * @param {SkinCase} c The case; c.ours overrides our side's material, c.oursCull its cull direction and c.sunDirection
- *   its sun.
+ * @param {SkinCase} c The case; c.ours overrides our side's material, c.oursCull its cull direction, c.sunDirection
+ *   its sun and c.hairShadow its hair shadow (CharacterSpaceSceneData.y; 0, the shipped checkerboard).
  * @returns {object} The resources by name.
  */
 export function oursResources(ours, c)
 {
     return {
-        "pixel:cb0": uniformBuffer(localConstants(ours, ours.pixel, { ...effect.material, ...c.material, ...c.ours, CharacterSpaceSceneData: [ c.oursCull ?? c.cull, 0, 1, 0 ] })),
+        "pixel:cb0": uniformBuffer(localConstants(ours, ours.pixel, { ...effect.material, ...c.material, ...c.ours, CharacterSpaceSceneData: [ c.oursCull ?? c.cull, c.hairShadow ?? 0, 1, 0 ] })),
         "pixel:cb2": uniformBuffer(registers(118, { 12: [ ...(c.sunDirection ?? direction(c.light)), 0 ], 13: [ ...LIGHT_COLOR, 0 ], 14: [ 0, 0, 0, 0 ], 15: [ 0, 0, 0, 0 ], 17: [ W, H, 1, 0 ], 21: [ 0, 0, 1, 1 ] })),
         EveSpaceSceneShadowMap: dummies.one,
         SSAOMap: dummies.one,

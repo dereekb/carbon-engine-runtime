@@ -130,6 +130,11 @@ test("the update registers CharacterSpaceSceneData on the global store, the hair
     {
         interior.UpdateSyncronous(Context([ 0, 0, 10 ], [ 0, 0, 0 ]));
         assert.deepEqual(value(), [ 1, 1, 0, 0 ], "the hair shadow dither on");
+
+        // Ours: the third value, the solid hair shadow.
+        CjsSpaceInterior.characterHairShadowDither = CjsSpaceInterior.HAIR_SHADOW_SOLID;
+        interior.UpdateSyncronous(Context([ 0, 0, 10 ], [ 0, 0, 0 ]));
+        assert.deepEqual(value(), [ 1, 2, 0, 0 ], "the solid hair shadow");
     }
     finally { CjsSpaceInterior.characterHairShadowDither = false; }
 });

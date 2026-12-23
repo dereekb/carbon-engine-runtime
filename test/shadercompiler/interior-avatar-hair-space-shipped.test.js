@@ -646,6 +646,44 @@ test("coverage: each Main pass keeps the shipped pass's pixels; Depth keeps pass
     }
 });
 
+test("coverage: ours, the solid hair shadow keeps every pixel of alpha 0.5 and above, without the shipped checkerboard and whatever DecalClip is", { skip }, async () =>
+{
+    const c = hairCase(1111);
+    const covered = target => Array.from({ length: W * H }, (_, p) => target[p * 4] !== SENTINEL);
+    const count = mask => mask.filter(Boolean).length;
+    const [ main ] = await draw(pipelines.shippedMain, shippedTile("Main", c), { records: c.records });
+    const result = { Main: count(covered(main)) };
+    /** @type {Object<number, boolean[]>} What the caster keeps at each influence, DecalClip off. */
+    const byInfluence = {};
+    for (const DecalClip of [ 0, 1 ])
+    {
+        for (const CutMaskInfluence of [ 0, 0.35, 1, 1.4 ])
+        {
+            const material = { MaterialDiffuseColor: [ 0.9, 0.8, 0.7, 1 ], CutMaskInfluence: [ CutMaskInfluence ], DecalClip: [ DecalClip ] };
+            const shadowBound = { "pixel:cb0": uniformBuffer(localConstants(shipped.get("Shadow"), shipped.get("Shadow").pixel, { ...MATERIAL, ...material })), cb2: uniformBuffer(registers(15, { 14: [ 0, 0, 1, 10 ] })), t0: c.maps.DiffuseMap, t1: c.maps.CutMaskMap };
+            const [ s ] = await draw(pipelines.shippedShadow, shadowBound, { records: c.records });
+            const [ o ] = await draw(pipelines.oursShadow, oursResources(ours.get("Shadow"), { ...c, material, hairShadow: 2 }), { records: c.records });
+            const name = `solid, DecalClip ${DecalClip}, CutMaskInfluence ${CutMaskInfluence}`;
+            const kept = covered(o);
+            // Where DecalClip cuts, what the shipped one keeps is above 0.98, so the solid one keeps it too.
+            if (DecalClip) assert.ok(covered(s).every((k, p) => !k || kept[p]), name);
+            result[name] = count(kept);
+            byInfluence[CutMaskInfluence] ??= kept;
+            assert.deepEqual(kept, byInfluence[CutMaskInfluence], `${name}: DecalClip changes nothing`);
+        }
+    }
+    measured.push([ "solid coverage", 1111, result ]);
+    // With the cut mask counting for nothing the alpha is DiffuseMap.a: Main's pass 0 pixels (0.98 and above) all cast,
+    // the fringe's from 0.5 up cast too, and the rest do not.
+    const plain = result["solid, DecalClip 0, CutMaskInfluence 0"];
+    assert.ok(plain > result.Main && plain < W * H - 300, `CutMaskInfluence 0: ${plain} of ${W * H}, pass 0 ${result.Main}`);
+    for (const CutMaskInfluence of [ 1, 1.4 ])
+    {
+        const kept = result[`solid, DecalClip 0, CutMaskInfluence ${CutMaskInfluence}`];
+        assert.ok(kept < plain, `CutMaskInfluence ${CutMaskInfluence}: ${kept}`);
+    }
+});
+
 test("Depth writes pass 0's shading normal, n * 0.5 + 0.5 and alpha 1, as computed here from the records and the normal map", { skip }, async () =>
 {
     const c = hairCase(1212, { cull: -1 });

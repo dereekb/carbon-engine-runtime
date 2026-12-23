@@ -185,6 +185,10 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    * a card casts as much as it covers, in place of the shipped Shadow stage's 2x2 checkerboard, which casts half of
    * every pixel it covers. Off by default, so hair casts as shipped. Each interior writes it as
    * `CharacterSpaceSceneData.y` every update. Ours.
+   *
+   * @adapted a third value beside false and true, `HAIR_SHADOW_SOLID`, casts hair whole. A host sets it on this field:
+   *   the setting's own door (`CjsSettings`) takes the two booleans.
+   * @type {boolean|number}
    */
   @meta.setting({
     name: "characterHairShadowDither",
@@ -194,8 +198,16 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   static characterHairShadowDither = false;
 
   /**
+   * Ours: the third value of `characterHairShadowDither`. Hair casts whole where its alpha is 0.5 and above, as the plain
+   * hair does, whatever its `DecalClip`: a sun cascade's texels are centimetres wide, so either pattern shows on the
+   * hair and the face as squares.
+   */
+  static HAIR_SHADOW_SOLID = 2;
+
+  /**
    * `CharacterSpaceSceneData`: x, the cull direction, 1 as `Tr2InteriorScene` fills it (Tr2InteriorScene.cpp:1331);
-   * y, 1 with the hair shadow dither on (`characterHairShadowDither`); z, the sun scale; w unused.
+   * y, 1 with the hair shadow dither on (`characterHairShadowDither`), 2 with the solid hair shadow
+   * (`HAIR_SHADOW_SOLID`); z, the sun scale; w unused.
    */
   _sceneData = vec4.fromValues(1, 0, 1, 0);
 
@@ -411,7 +423,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     // global store as Carbon registers such values (EveOccluder.cpp:158, Tr2InteriorScene.cpp:169). One value serves
     // every interior: two with different sun scales share the last one registered, as Carbon's interior scenes share
     // their globals.
-    this._sceneData[1] = CjsSpaceInterior.characterHairShadowDither ? 1 : 0;
+    this._sceneData[1] = Number(CjsSpaceInterior.characterHairShadowDither);
     this._sceneData[2] = this.sunScale;
     Tr2VariableStore.globalStore().RegisterVariableInternal("CharacterSpaceSceneData", TriVariableContentType.TRIVARIABLE_FLOAT4, this._sceneData);
 

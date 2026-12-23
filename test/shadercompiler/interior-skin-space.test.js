@@ -1326,6 +1326,27 @@ function canonicalProgram(program)
     });
 }
 
+// Ours: the detailed hair's caster has a third pattern beside upstream's two, chosen by CharacterSpaceSceneData.y: 2
+// (CjsSpaceInterior.HAIR_SHADOW_SOLID) takes neither the checkerboard nor the dither and cuts at alpha 0.5, whatever
+// DecalClip is. What each keeps is drawn in interior-avatar-hair-space-shipped.test.js, where there is a GPU.
+for (const table of [ HAIR, HAIR_DXT5N ])
+{
+    for (const [ tier, shaderModel ] of TIERS)
+    {
+        test(`${table.name}'s Shadow cuts at alpha 0.5 alone with the solid hair shadow, and as shipped or dithered without it, at ${tier}`, () =>
+        {
+            const { bytes, messages } = compile(table.effect, Platform.PLATFORM_WEBGPU, TARGETS[0][2], shaderModel);
+            assert.deepEqual(messages, []);
+            const pixel = new TextDecoder().decode(readBack(bytes, table.effect).stage("Shadow", 1).sourceProgram.bytes);
+            assert.match(pixel, /var solid : bool = \(cb0\[0\]\.y > 1\.5\);/u);
+            assert.match(pixel, /if \(\(\(!solid\) && \(cb0\[0\]\.y > 0\.5\)\)\)/u, "the dither, not when solid");
+            assert.match(pixel, /else\s*\{\s*if \(\(!solid\)\)\s*\{\s*var dither/u, "the checkerboard, not when solid");
+            assert.match(pixel, /if \(select\(.*alpha < 0\.98.*, \(alpha < 0\.5\), solid\)\)\s*\{\s*discard;/u, "the alpha's cut");
+            assert.equal(pixel.match(/discard;/gu).length, 3);
+        });
+    }
+}
+
 // A local light's caster draws the sun caster's stages: the same posed geometry and the same cut.
 for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, GLASS, HAIR, HAIR_DXT5N, PLAIN_HAIR ])
 {

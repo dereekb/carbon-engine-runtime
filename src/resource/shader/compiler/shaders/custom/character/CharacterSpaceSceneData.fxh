@@ -17,7 +17,7 @@
 
 // x - cullDirection: 1, or -1 where the view is mirrored (Tr2InteriorScene.cpp:1331 fills 1)
 // y - hair shadow dither: 1 where hair casts by its map's alpha (CjsSpaceInterior's characterHairShadowDither), 0 for
-//     the shipped checkerboard
+//     the shipped checkerboard; ours, 2: hair casts whole where its alpha is 0.5 and above (HAIR_SHADOW_SOLID)
 // z - sun scale: what the sun's radiance is multiplied by, 1, or 0 where the interior keeps the sun from its characters
 float4 CharacterSpaceSceneData <bool AutoRegister = true;> = float4( 1.0, 0.0, 1.0, 0.0 );
 
