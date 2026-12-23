@@ -179,6 +179,35 @@ test("a step between frames leaves the frames after it updating, on a scene time
     assert.equal(frame(10160000), 10160000, "the next frame after a step");
 });
 
+test("a frame before the last one updates the avatar while a clock is set, and so do the frames after it; with no clock it is refused, as Carbon refuses it", t =>
+{
+    const avatar = new CjsAvatar();
+    t.after(() => avatar.Destruct());
+    let now = 118;
+    const frame = seconds =>
+    {
+        now = seconds;
+        const time = Math.round(seconds * 10000000);
+        avatar.PrePhysicsUpdate(time);
+        avatar.PostPhysicsUpdate(time, null);
+        return avatar._lastUpdateTime / 10000000;
+    };
+
+    avatar.SetAnimationClock(() => now);
+    assert.equal(frame(118), 118);
+    // A rewind as a host makes it: the clock back, the animation reset and replayed by a step, then the frames go on.
+    now = 115;
+    avatar.ResetAnimation();
+    avatar.StepAnimation();
+    assert.equal(frame(115.02), 115.02, "the first frame after the time ran back");
+    assert.equal(frame(115.04), 115.04, "the frame after it");
+    assert.equal(frame(3), 3, "a frame that ran back with no reset");
+
+    avatar.SetAnimationClock(null);
+    assert.equal(frame(118), 118);
+    assert.equal(frame(115), 118, "with no clock the last frame's time stands");
+});
+
 test("ResetAnimation puts the movement back at its start state with its variables' defaults, stops and unpauses the timelines, and forgets the pause and the home", t =>
 {
     const avatar = new CjsAvatar();
