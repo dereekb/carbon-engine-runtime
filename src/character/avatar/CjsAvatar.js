@@ -712,7 +712,8 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * the avatar on its own time line moves all of its animation with it, between frames too (`StepAnimation`). Pausing
      * still holds the time; the time spent paused is forgotten at the change, so a paused avatar stays paused at the time
      * it held. The clock may run back: the layers hold while it does, and a host replays from earlier by resetting the
-     * animation first (`ResetAnimation`).
+     * animation first (`ResetAnimation`). The frames' own time may run back with it: while a clock is set, a frame before
+     * the last one updates the avatar (`PrePhysicsUpdate`).
      *
      * Ours (a host's time line): Carbon's updaters read the device's one animation clock.
      * @param {(() => number)|null} source The clock.
@@ -928,11 +929,15 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * @adapted the registered updateables are stepped here, after the doll and before the graph instances, as the avatar's; Carbon steps them in a controller's update (Tr2Controller.cpp:244, 257-268)
      * @adapted an updateable's simTime is the scene time the avatar is handed, which its layers and graph instances run on, where a controller reads BeOS's frame time (Tr2Controller.cpp:261)
      * @adapted the graph instances run and set the layer weights here, before the update period and skeleton tests, as the avatar's; Carbon runs a Tr2GStateAnimation as the object's one updater (cpp:75-78) and no Carbon code sets a layer weight from a parameter
+     * @adapted with a clock set (`SetAnimationClock`), a frame earlier than the last one is taken as a frame with no time since it, where Carbon refuses it until its time passes the last one's (cpp:62-65): a host's time line may run back (a rewind), and the frames after it must update
      * @param {number} time Blue time in ticks.
      * @returns {void}
      */
     PrePhysicsUpdate(time)
     {
+        // A host's time line may run back (a rewind): the frame is taken, as one with no time since the last.
+        if (this._clockSource !== null && time < this._lastUpdateTime) this._lastUpdateTime = time;
+
         if (this._sculptOverlay) this._sculptOverlay.KeepAlive();
         if (this._front)
         {
