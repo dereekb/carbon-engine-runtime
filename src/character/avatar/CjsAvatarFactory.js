@@ -1336,6 +1336,13 @@ export class CjsAvatarFactory
      * `modifiers` and logged; the rest of the recipe reads. A kept entry below the utility-shape folder that names no utility shape is not
      * checked here: the fitting throws for it, as it does for a metadata entry (`CjsAvatarRules.fitting`).
      *
+     * The face and body shapes (`CjsAvatarDataMgr.GetRecipeSculptMorphName`) are the archetype part's sculpt, each at its
+     * weight as authored: no limit is applied, as the client bakes them (`blendshapes.yaml` of the character-select
+     * characters). Two are not: a shape the recipe's own utility shapes weight too is kept, as the fitting's weight is the
+     * one the client bakes; and a body shape that is a bloodline's own morph (`bodyshapes/aashape`) is that archetype. Of
+     * several archetypes the heaviest is the part's option, at its weight as the part's strength (of two equal ones the
+     * later), and each other is a sculpt weight on its morph, so a recipe's blend of two bloodlines bakes as one.
+     *
      * Modelled on: `EveSOF::CreateDna` (`EveSOF.cpp:576-589`), which reads a DNA against the data manager and logs what
      * it cannot find (`EveSOFDNA.cpp:235-302`).
      * @adapted the recipe and the records its entries name load through resMan, which answers a promise in the browser.
@@ -1356,14 +1363,37 @@ export class CjsAvatarFactory
         definition.scale = generic.defaultScale;
         const root = generic.sexes.find(value => value.name === recipeSex).root;
 
-        // Each entry over its part type; the last for a part type applies, and an earlier one is kept.
-        const edits = new Map(), options = new Map();
+        // The morphs the recipe's utility shapes weight: the fitting bakes those, over a face shape of the same name.
+        const fitted = new Set(this._dataMgr.GetRecipeShapeData(recipe.modifiers).map(shape => shape.targetName));
+
+        // Each entry over its part type; the last for a part type applies, and an earlier one is kept. The shapes and the
+        // archetypes, which are one part's, are gathered apart (`_ReadRecipeArchetype`).
+        const edits = new Map(), options = new Map(), shapes = [], archetypes = [];
         for (const entry of recipe.modifiers)
         {
-            const edit = await this._ReadRecipeEntry(path, root, recipeSex, entry, generic.defaultVariation, options);
+            const morph = this._dataMgr.GetRecipeSculptMorphName(entry.path);
+            const folder = morph === "" ? "" : this._dataMgr.GetArchetypeFolderName(recipeSex, morph);
+            if (morph !== "" && folder === "")
+            {
+                if (!fitted.has(morph))
+                {
+                    shapes.push({ morph, entry });
+                    continue;
+                }
+                CcpLog.CCP_LOGWARN("Avatar recipe %s: %s is weighted by a utility shape; kept", path, entry.path);
+                definition.modifiers.push(entry);
+                continue;
+            }
+
+            const edit = await this._ReadRecipeEntry(path, root, recipeSex, entry, folder, generic.defaultVariation, options);
             if (edit === null)
             {
                 definition.modifiers.push(entry);
+                continue;
+            }
+            if (edit.partType === this.GetArchetypeName())
+            {
+                archetypes.push({ entry, values: edit.values });
                 continue;
             }
 
@@ -1375,6 +1405,8 @@ export class CjsAvatarFactory
             }
             edits.set(edit.partType, { entry, values: edit.values });
         }
+        const archetype = this._ReadRecipeArchetype(path, root, definition, archetypes, shapes);
+        if (archetype !== null) edits.set(this.GetArchetypeName(), archetype);
 
         // The sex's default DNA first, then each part type's entry over its default.
         const defaults = generic.defaults[recipeSex].parts;
@@ -1395,6 +1427,59 @@ export class CjsAvatarFactory
     }
 
     /**
+     * The archetype part's values of a recipe: the heaviest archetype entry's option and strength, of two equal ones the
+     * later's, and the recipe's shapes as its sculpt, with each other archetype's morph at its weight. An entry that
+     * names the chosen archetype again, or a morph a later entry names too, is kept, logged.
+     *
+     * Ours: the client's recipe reader is Python and not in Carbon.
+     * @param {string} path The recipe's `res:` path, for the log.
+     * @param {string} root The sex's paper doll root.
+     * @param {CjsAvatarDefinition} definition The definition being read, which keeps what is not applied.
+     * @param {Array<{ entry: CjsCharacterRecipeModifier, values: Object<string, *> }>} archetypes The archetype entries, in
+     *   the recipe's order, the bloodline heads loaded.
+     * @param {Array<{ morph: string, entry: CjsCharacterRecipeModifier }>} shapes The face and body shapes, in the
+     *   recipe's order.
+     * @returns {?{ entry: ?CjsCharacterRecipeModifier, values: Object<string, *> }} Null for a recipe with neither an
+     *   archetype nor a shape; its entry null for one with shapes only, on the sex's default archetype.
+     */
+    _ReadRecipeArchetype(path, root, definition, archetypes, shapes)
+    {
+        if (archetypes.length === 0 && shapes.length === 0) return null;
+
+        let chosen = null;
+        for (const archetype of archetypes) if (chosen === null || archetype.entry.weight >= chosen.entry.weight) chosen = archetype;
+
+        const weighted = Array.from(shapes);
+        for (const { entry, values } of archetypes)
+        {
+            if (entry === chosen.entry) continue;
+            if (values.option !== chosen.values.option)
+            {
+                weighted.push({ morph: this._dataMgr.GetArchetypeMorphName(definition.sex, root + values.option), entry });
+                continue;
+            }
+            CcpLog.CCP_LOGWARN("Avatar recipe %s: %s names the archetype %s again; kept", path, entry.path, values.option);
+            definition.modifiers.push(entry);
+        }
+
+        const sculpt = new Map();
+        for (const { morph, entry } of weighted)
+        {
+            const previous = sculpt.get(morph);
+            if (previous !== undefined)
+            {
+                CcpLog.CCP_LOGWARN("Avatar recipe %s: a later entry for %s replaces %s; kept", path, morph, previous.path);
+                definition.modifiers.push(previous);
+            }
+            sculpt.set(morph, entry);
+        }
+
+        // Rows as the controller's `SetSculpt` writes them; GraphUpdater asks for `_type` when a class extends CjsDataFloat.
+        const rows = Array.from(sculpt, ([ name, entry ]) => ({ _type: "CjsDataFloat", name, value: Math.fround(entry.weight) }));
+        return { entry: chosen === null ? null : chosen.entry, values: { ...(chosen === null ? {} : chosen.values), sculpt: rows } };
+    }
+
+    /**
      * Resolves one recipe entry through the catalogue. Its part type is the one whose category holds its folder. Its
      * option: for the archetype, its folder below the root, when that is a foundation the sex is offered
      * (`CjsAvatarDataMgr.HasOptionData`, as `SetOption` checks one), so an archetype
@@ -1406,21 +1491,25 @@ export class CjsAvatarFactory
      * names its folder and variation when the catalogue has that folder. The entry's folder, variation and colour
      * variation are read in lower case once, as the catalogue decodes res paths and options, and compared as they are.
      * The entry's weight, when above zero, its own three colours and their specular colours, or else its colour
-     * variation, go with it. Null, logged, for an entry with no part type or no option.
+     * variation, go with it; an archetype's weight, when above zero, is its strength, the weight its morph target bakes
+     * at. Null, logged, for an entry with no part type or no option.
      * @adapted the catalogue's records load through resMan, which answers a promise in the browser.
      * @param {string} path The recipe's `res:` path, for the log.
      * @param {string} root The sex's paper doll root.
      * @param {string} sex The sex's name.
      * @param {CjsCharacterRecipeModifier} entry The entry.
+     * @param {string} folder The folder the entry is read as, below the root, in lower case: the archetype a body shape
+     *   stands for; "" for the entry's own.
      * @param {string} defaultVariation The variation an empty one stands for.
      * @param {Map<string, CjsAvatarOption[]>} options Each part type's options read so far by this recipe.
      * @returns {Promise<CjsAvatarRecipeEdit|null>}
      */
-    async _ReadRecipeEntry(path, root, sex, entry, defaultVariation, options)
+    async _ReadRecipeEntry(path, root, sex, entry, folder, defaultVariation, options)
     {
         // The entry decoded once, as it is read: its folder, variation and colour variation in lower case, as the
         // catalogue decodes res paths and its options (`CjsAvatarDataMgr.decodeType`).
-        const lower = entry.path.toLowerCase(), variation = entry.variation.toLowerCase(), colorVariation = entry.colorVariation.toLowerCase();
+        const lower = folder === "" ? entry.path.toLowerCase() : folder;
+        const variation = entry.variation.toLowerCase(), colorVariation = entry.colorVariation.toLowerCase();
         const name = root + lower;
         const partTypeName = this._dataMgr.GetPartTypeName(name);
         if (partTypeName === "")
@@ -1448,7 +1537,10 @@ export class CjsAvatarFactory
             if (found !== undefined) option = found.name;
         }
 
-        if (partType.archetype && option !== null) return { partType: partTypeName, values: CjsAvatarFactory._EntryValues(entry, { option }) };
+        if (partType.archetype && option !== null)
+        {
+            return { partType: partTypeName, values: entry.weight > 0 ? { option, strength: entry.weight } : { option } };
+        }
 
         if (option === null && partType.nudeSuffix !== "" && lower.endsWith(partType.nudeSuffix)) return { partType: partTypeName, values: { enabled: false } };
 
@@ -1466,7 +1558,7 @@ export class CjsAvatarFactory
     }
 
     /**
-     * Adds an entry's weight and colours to its part values: its weight when above zero; its own three colours and
+     * Adds a worn part's entry's weight and colours to its part values: its weight when above zero; its own three colours and
      * their specular colours, which then win over a palette; or else its colour variation. A pattern's own colours and
      * a colour list of another length are logged and not carried.
      * @param {CjsCharacterRecipeModifier} entry The entry.

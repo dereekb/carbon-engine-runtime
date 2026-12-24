@@ -94,11 +94,11 @@ export class CjsAvatarPart extends INotify
     })
     option = "";
 
-    /** The part's weight: a weighted part's strength, a recipe entry's weight. */
+    /** The part's weight: a weighted part's strength, a recipe entry's weight; the archetype's is its `strength`. */
     @type.float32
     weight = 1;
 
-    /** The archetype's sculpt strength. */
+    /** The archetype's strength, the weight its morph target bakes at: a recipe's archetype entry's weight (1.2 as shipped). */
     @type.float32
     strength = 1;
 
@@ -174,8 +174,9 @@ export class CjsAvatarPart extends INotify
     /**
      * The archetype's sculpt: a weight per morph, by its name in lower case, the spelling the bake keys by
      * (`cheeksupper_rightshape`), laid over the sex's default morphs and the fitting (`CjsAvatarBuildMorph.namedWeights`,
-     * which compares the names as they are); set through the controller's `SetSculpt`, which reads a caller's names in
-     * lower case. Only the weights set on this character: each entry's `name` is the morph, its `value` the weight.
+     * which compares the names as they are); a recipe's face and body shapes as authored, over no limit
+     * (`CjsAvatarFactory.ReadRecipe`), or set through the controller's `SetSculpt`, which reads a caller's names in
+     * lower case and holds them to the limits. Only the weights set on this character: each entry's `name` is the morph, its `value` the weight.
      * @type {BlueList<CjsDataFloat>}
      */
     @type.list("CjsDataFloat")
