@@ -198,6 +198,9 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   /** The bytes behind _data. */
   _bytes = null;
 
+  /** Ours: _data as 32-bit floats, for SetFloats; made at its first call on a packed buffer. */
+  _floats = null;
+
   /** @carbon */
   _stride = 0;
 
@@ -420,6 +423,44 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
     );
     this._rows[index][elementIndex] = normalized;
     this._writeElement(new DataView(this._data), index, elementIndex, normalized);
+    this._dirty = true;
+  }
+
+  /**
+   * Ours: overwrites the whole packed stream from 32-bit floats, in the layout's
+   * order, for a writer that moves every row every frame: SetData validates each
+   * row and allocates the rows and the buffer again. The layout must be FLOAT32
+   * throughout and the instance count stays SetData's; UpdateData publishes it.
+   * The values are not checked: SetData refuses one that is not finite.
+   *
+   * The CPU rows are not touched, so what reads them is stale until the next
+   * SetData: GetItem, GetItemElement, Spawn and a computed box (UpdateBoundingBox).
+   * SetItem and SetItemElement still write their own row or element. A caller sets
+   * its own box (SetBoundingBox).
+   *
+   * @param {Float32Array} floats Every element of every instance: stride / 4 a row.
+   * @invalidates _dirty
+   */
+  SetFloats(floats)
+  {
+    if (!(floats instanceof Float32Array))
+    {
+      throw new TypeError("SetFloats takes a Float32Array");
+    }
+    if (!this._data || floats.byteLength !== this._data.byteLength)
+    {
+      throw new RangeError(`SetFloats takes ${this.count} instances of ${this._stride} bytes, not ${floats.byteLength} bytes`);
+    }
+    for (const element of this._elements)
+    {
+      if (element.baseType !== "FLOAT32") throw new TypeError(`SetFloats needs a FLOAT32 layout: ${element.name} is ${element.baseType}`);
+    }
+
+    if (this._floats === null || this._floats.buffer !== this._data)
+    {
+      this._floats = new Float32Array(this._data); // alloc: one float view per repacked instance stream
+    }
+    this._floats.set(floats);
     this._dirty = true;
   }
 
