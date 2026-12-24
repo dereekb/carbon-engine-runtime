@@ -43,8 +43,9 @@ export class CjsAvatarDefinition
 
     /**
      * The recipe's entries that no part applies, as read: an entry whose path is in no part type's category, one no
-     * option of its part type presets, one a later entry for the same part type replaces, and one over a part that is
-     * not overridable. Each is logged when read; none is dropped when read. The fitting applies the entries below the
+     * option of its part type presets, one a later entry for the same part type replaces, one over a part that is
+     * not overridable, and a face shape its utility shapes weight too. The other face and body shapes are the archetype
+     * part's sculpt (`CjsAvatarPart.sculpt`), not kept here. Each is logged when read; none is dropped when read. The fitting applies the entries below the
      * utility-shape folder as requests (`CjsAvatarRules.fitting`): they describe the outfit as read, so the controller
      * drops them once an edit changes a worn part (`CjsAvatarController._DropRecipeShapes`), and keeps the rest.
      * @type {CjsCharacterRecipeModifier[]}

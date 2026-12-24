@@ -363,6 +363,7 @@
     "materialMaps": ["SpecularMap"],
     "materialOperation": "Copy",
     "utilityShapeFolder": "utilityshapes",
+    "recipeSculptFolders": ["facemodifiers", "bodyshapes"],
     "additiveBlendMode": true,
     "animationLayers": [
       { "sex": "female", "layer": "", "title": "Idle", "layerClass": "Full-body pose", "graph": "res:/animation_gstate/gstate/charactercreator_gstate_female_master.gsf", "clips": ["Base_Animations/FullBody", "Base_Animations/CloseUp"], "files": ["res:/animation/portraitcreator/female/common/female_walk.gr2", "res:/animation_gstate/female/granny/female_idletowalk_l180.gr2", "res:/animation_gstate/female/granny/female_walktoidle.gr2", "res:/animation_gstate/female/granny/fem_emote_turns.gr2"], "clip": "" },

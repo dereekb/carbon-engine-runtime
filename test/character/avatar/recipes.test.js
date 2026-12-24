@@ -2,7 +2,9 @@
 // whose parts and kept modifiers account for every entry, each applied entry selecting the option today's library
 // resolves for it; the entries it keeps unapplied are, outside the parts today's reader refuses (`notAppliedYet`),
 // the entries today's reader names as unapplied; and once the factory has loaded a definition's records, the
-// catalogue holds every record it names and gives its archetype's foundation, as the build reads it. Today's answers
+// catalogue holds every record it names and gives its archetype's foundation, as the build reads it. The face and body
+// shapes, which today's reader leaves unapplied, are the archetype part's sculpt, and the heaviest of several archetypes
+// is its option. Today's answers
 // are a fixture, `fixtures/recipes/old-reader.json` (`CjsCharacterLibraryManager.ResolveRecipeEntry` per recipe entry,
 // and what `CjsCharacterFactory.readRecipe`, today's paper doll reader, refuses, with its `notAppliedYet`), captured at
 // runtime cbde4be24 by `fixtures/capture/recipes.mjs`. No character library service is installed.
@@ -16,7 +18,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarFactory, CjsAvatarPart
+    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarFactory, CjsAvatarPart, CjsCharacterRecipe, CjsCharacterRecipeModifier
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
@@ -81,6 +83,122 @@ test("a definition holds one part per part type, each pointing back at it", () =
     for (const name of [ "enabled", "option", "weight", "palette", "secondaryPalette", "colorVariation", "customColors", "color1", "color2", "color3",
         "specularColor1", "specularColor2", "specularColor3", "overridable", "recipePath", "recipeVariation" ])
         assert.ok(members.includes(name), "CjsAvatarPart has no member " + name);
+});
+
+/** The archetypes the synthetic recipes below are read against; `aurashape` is one the sex is not offered. */
+const ARCHETYPES = [ "aashape", "aurashape", "cdshape", "msshape" ];
+
+/**
+ * A synthetic recipe read by the factory over the shipped data, the catalogue's doors that list or load content
+ * answered by `ARCHETYPES`: each entry is its path and weight.
+ */
+async function ReadEntries(t, entries)
+{
+    const mgr = new CjsAvatarDataMgr();
+    assert.equal(mgr.SetData(CjsAvatarDataMgr.shippedData()), true);
+    const root = mgr.GetGenericData().sexes.find(sex => sex.name === "female").root;
+    t.mock.method(mgr, "ListPartNames", (sex, partType) => partType === "archetype" ? ARCHETYPES.map(name => root + "archetypes/" + name) : []);
+    t.mock.method(mgr, "ListFolderNames", () => []);
+    t.mock.method(mgr, "LoadPartData", async () => false);
+    t.mock.method(mgr, "HasOptionData", (sex, partType, option) => partType === "archetype" && option !== "archetypes/aurashape");
+    t.mock.method(mgr, "GetArchetypeMorphName", (sex, path) => path.slice(path.lastIndexOf("/") + 1));
+    const recipe = CjsCharacterRecipe.from({ sex: "female" });
+    for (const [ path, weight ] of entries) recipe.modifiers.push(CjsCharacterRecipeModifier.from({ path, weight }));
+    // Put back before the next recipe of the same test: mocks of one method restored together leave the first in place.
+    const fetchRecipe = t.mock.method(CjsAvatarFactory, "fetchRecipe", async () => recipe);
+
+    const factory = new CjsAvatarFactory(), logs = [];
+    factory.SetDataMgr(mgr);
+    const echo = (channel, type, data, message) => logs.push(String(message));
+    RegisterLogEcho(echo, LogType.LOGTYPE_WARN);
+    try
+    {
+        const definition = await factory.ReadRecipe("res:/synthetic.prs"), part = definition.GetPart("archetype");
+        return {
+            definition, part, logs,
+            sculpt: part.sculpt.map(row => [ row.name, row.value ]),
+            kept: definition.modifiers.map(modifier => modifier.path),
+            fallback: mgr.GetGenericData().defaults.female.parts.archetype.option
+        };
+    }
+    finally
+    {
+        UnregisterLogEcho(echo);
+        fetchRecipe.mock.restore();
+    }
+}
+
+test("a recipe's face and body shapes are its archetype's sculpt, at their weights as authored", async t =>
+{
+    const { definition, part, sculpt, kept, logs } = await ReadEntries(t, [
+        [ "archetypes/cdshape", 1.2 ], [ "facemodifiers/Nose_DownShape", 0.1439 ], [ "bodyshapes/fatshape", 2 ]
+    ]);
+    assert.deepEqual(sculpt, [ [ "nose_downshape", Math.fround(0.1439) ], [ "fatshape", 2 ] ], "in lower case, as 32-bit floats, none clamped");
+    assert.deepEqual(kept, []);
+    assert.deepEqual(logs, []);
+    assert.equal(part.option, "archetypes/cdshape");
+    assert.equal(part.strength, Math.fround(1.2), "the archetype's weight is the strength its morph bakes at");
+    assert.equal(part.weight, 1);
+
+    // As a save and a load carry them: through JSON, into a new part.
+    const values = definition.GetValues({ skipGUIDs: true }), saved = JSON.parse(JSON.stringify(values));
+    assert.deepEqual(CjsAvatarPart.from(saved.parts.archetype).GetValues({ skipGUIDs: true }), values.parts.archetype);
+    assert.equal(saved.parts.archetype.sculpt.length, 2);
+});
+
+test("a recipe of shapes and no archetype sculpts its sex's default archetype", async t =>
+{
+    const { part, sculpt, kept, fallback } = await ReadEntries(t, [ [ "facemodifiers/nose_downshape", 0.5 ] ]);
+    assert.equal(part.option, fallback);
+    assert.equal(part.strength, 1);
+    assert.deepEqual(sculpt, [ [ "nose_downshape", 0.5 ] ]);
+    assert.deepEqual(kept, []);
+});
+
+test("of a recipe's archetypes the heaviest is chosen, and each other is a sculpt weight on its morph", async t =>
+{
+    for (const entries of [ [ [ "archetypes/cdshape", 0.5 ], [ "archetypes/msshape", 0.25 ] ], [ [ "archetypes/msshape", 0.25 ], [ "archetypes/cdshape", 0.5 ] ] ])
+    {
+        const { part, sculpt, kept, logs } = await ReadEntries(t, entries);
+        assert.equal(part.option, "archetypes/cdshape");
+        assert.equal(part.strength, 0.5);
+        assert.deepEqual(sculpt, [ [ "msshape", 0.25 ] ]);
+        assert.deepEqual([ kept, logs ], [ [], [] ]);
+    }
+
+    const equal = await ReadEntries(t, [ [ "archetypes/cdshape", 1 ], [ "archetypes/msshape", 1 ] ]);
+    assert.equal(equal.part.option, "archetypes/msshape", "of two equal ones the later");
+    assert.deepEqual(equal.sculpt, [ [ "cdshape", 1 ] ]);
+
+    // One the sex is not offered is kept, whatever it weighs.
+    const unoffered = await ReadEntries(t, [ [ "archetypes/cdshape", 0.5 ], [ "archetypes/aurashape", 1 ] ]);
+    assert.equal(unoffered.part.option, "archetypes/cdshape");
+    assert.deepEqual([ unoffered.sculpt, unoffered.kept ], [ [], [ "archetypes/aurashape" ] ]);
+});
+
+test("a body shape that is a bloodline's own morph is that archetype", async t =>
+{
+    const { part, sculpt, kept, logs } = await ReadEntries(t, [ [ "bodyshapes/AAShape", 1 ], [ "facemodifiers/nose_downshape", 0.5 ] ]);
+    assert.equal(part.option, "archetypes/aashape");
+    assert.equal(part.strength, 1);
+    assert.deepEqual(sculpt, [ [ "nose_downshape", 0.5 ] ]);
+    assert.deepEqual([ kept, logs ], [ [], [] ]);
+
+    const twice = await ReadEntries(t, [ [ "bodyshapes/aashape", 1 ], [ "archetypes/aashape", 1.2 ] ]);
+    assert.equal(twice.part.strength, Math.fround(1.2));
+    assert.deepEqual([ twice.sculpt, twice.kept ], [ [], [ "bodyshapes/aashape" ] ]);
+    assert.match(twice.logs.join("\n"), /bodyshapes\/aashape names the archetype archetypes\/aashape again; kept/u);
+});
+
+test("a shape the recipe's utility shapes weight, and one a later entry names again, are kept and logged", async t =>
+{
+    const { sculpt, kept, logs } = await ReadEntries(t, [
+        [ "facemodifiers/lashes_upshape", 1 ], [ "utilityshapes/lashes_upshape", 0.4 ], [ "facemodifiers/nose_downshape", 0.25 ], [ "facemodifiers/nose_downshape", 0.5 ]
+    ]);
+    assert.deepEqual(sculpt, [ [ "nose_downshape", 0.5 ] ]);
+    assert.deepEqual(kept, [ "facemodifiers/lashes_upshape", "utilityshapes/lashes_upshape", "facemodifiers/nose_downshape" ]);
+    assert.match(logs[0], /facemodifiers\/lashes_upshape is weighted by a utility shape; kept/u);
+    assert.match(logs[2], /a later entry for nose_downshape replaces facemodifiers\/nose_downshape; kept/u);
 });
 
 test("every shipped recipe reads into a definition, and Load resolves with every record it names loaded", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
@@ -150,14 +268,27 @@ test("every shipped recipe reads into a definition, and Load resolves with every
         for (const kept of definition.modifiers) if (!Take(remaining, values(kept))) failures.push(label + ": kept " + kept.path + " is not an entry");
         const applied = recipe.modifiers.filter(entry => remaining.includes(values(entry)) && Take(remaining, values(entry)));
         if (applied.length + definition.modifiers.length !== recipe.modifiers.length) failures.push(label + ": entries unaccounted for");
-        const byPartType = new Map();
+        // The archetype's sculpt: each face and body shape, and each archetype but the chosen one, is a row at its weight.
+        // A body shape that is the chosen archetype's own morph is its entry.
+        const byPartType = new Map(), foundation = definition.GetPart("archetype");
+        const rows = new Map(foundation.sculpt.map(row => [ row.name, row.value ]));
         for (const entry of applied)
         {
-            const partType = mgr.GetPartTypeName(root + entry.path.toLowerCase());
+            const [ folder, ...rest ] = entry.path.toLowerCase().split("/"), morph = rest.join("/");
+            const shape = folder === "facemodifiers" || folder === "bodyshapes", chosen = "archetypes/" + morph === foundation.option;
+            if ((shape || folder === "archetypes") && !chosen)
+            {
+                if (rows.get(morph) !== Math.fround(entry.weight)) failures.push(label + ": " + entry.path + " at " + entry.weight + " is sculpted at " + rows.get(morph));
+                rows.delete(morph);
+                continue;
+            }
+            if (chosen && foundation.strength !== Math.fround(entry.weight)) failures.push(label + ": " + entry.path + " at " + entry.weight + " has strength " + foundation.strength);
+            const partType = chosen ? "archetype" : mgr.GetPartTypeName(root + entry.path.toLowerCase());
             if (partType === "" || definition.GetPart(partType) === null) failures.push(label + ": " + entry.path + " applied to no part");
             if (byPartType.has(partType)) failures.push(label + ": two entries applied to " + partType);
             byPartType.set(partType, entry);
         }
+        if (rows.size !== 0) failures.push(label + ": sculpted by no entry: " + Array.from(rows.keys()).join(", "));
 
         // Each applied entry selects what today's library resolves for it, unless the default is not overridable.
         for (const [ partType, entry ] of byPartType)
@@ -175,9 +306,9 @@ test("every shipped recipe reads into a definition, and Load resolves with every
         }
 
         // The logged unapplied entries against today's reader's, outside the parts it refuses until R6.
-        const unapplied = logs.map(message => /: (.+) is in no part type; kept$/u.exec(message) ?? /: no (\S+) option presets (.+) \(variation/u.exec(message))
+        const unapplied = logs.map(message => /: (.+) is (?:in no part type|weighted by a utility shape); kept$/u.exec(message) ?? /: no (\S+) option presets (.+) \(variation/u.exec(message))
             .filter(match => match !== null).map(match => match.length === 2 ? { path: match[1], partType: "" } : { path: match[2], partType: match[1] });
-        if (unapplied.length + logs.filter(message => / replaces .+; kept$| is not overridable; .+ kept$/u.test(message)).length !== definition.modifiers.length)
+        if (unapplied.length + logs.filter(message => / replaces .+; kept$| is not overridable; .+ kept$| again; kept$/u.test(message)).length !== definition.modifiers.length)
             failures.push(label + ": " + definition.modifiers.length + " kept, the log names others");
         const comparable = unapplied.filter(entry => !notAppliedYet.includes(entry.partType)).map(entry => entry.path).sort();
         // Today's reader (`CjsCharacterFactory.readRecipe`): the entries its refusal names as unapplied outside the parts

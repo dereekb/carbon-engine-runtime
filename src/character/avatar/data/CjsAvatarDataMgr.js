@@ -750,6 +750,20 @@ export class CjsAvatarDataMgr extends IRoot
     }
 
     /**
+     * The morph a recipe's face or body shape entry weights, in the bake's spelling: the last segment of a path below
+     * one of the generic's `recipeSculptFolders`, in lower case (`facemodifiers/Nose_DownShape` is `nose_downshape`).
+     *
+     * Ours: the client's recipe reader is Python and not in Carbon.
+     * @param {string} path The entry's path below the sex's root, as written.
+     * @returns {string} The morph's name, or "" for an entry that is no face or body shape.
+     */
+    GetRecipeSculptMorphName(path)
+    {
+        const lower = path.toLowerCase();
+        return this._genericData.recipeSculptFolders.some(folder => lower.startsWith(folder + "/")) ? lower.slice(lower.lastIndexOf("/") + 1) : "";
+    }
+
+    /**
      * Where one option of a part type is for a sex: for an option a recipe names by folder (no `option`), that folder
      * and variation; for a part type whose options are
      * `.type`s, the item that offers the option's `.type` (the folder its `types/` folder sits in) and the part folder
@@ -1756,13 +1770,41 @@ export class CjsAvatarDataMgr extends IRoot
      */
     ListArchetypeMorphNames(sex)
     {
-        const generic = this._genericData, pattern = new RegExp(generic.morphTargetPattern, "u"), names = [];
+        return this._ListArchetypeMorphs(sex).map(archetype => archetype.morph);
+    }
+
+    /**
+     * The folder of the archetype that drives a morph target: the reverse of `ListArchetypeMorphNames`, for a recipe
+     * that names its bloodline as a body shape (`bodyshapes/aashape` is `archetypes/aashape`). Lists from the index.
+     *
+     * Ours: the client's recipe reader is Python and not in Carbon.
+     * @param {string} sex The sex's name.
+     * @param {string} morph The morph target's name in lower case.
+     * @returns {string} The archetype's folder below the sex's root, or "" for a morph no archetype drives.
+     */
+    GetArchetypeFolderName(sex, morph)
+    {
+        const found = this._ListArchetypeMorphs(sex).find(archetype => archetype.morph === morph);
+        return found === undefined ? "" : found.folder;
+    }
+
+    /**
+     * Each of a sex's archetypes that drives a morph target: its folder below the sex's root and the morph's name in
+     * lower case (`ListArchetypeMorphNames`).
+     * @param {string} sex The sex's name.
+     * @returns {Array<{ folder: string, morph: string }>} A new list.
+     */
+    _ListArchetypeMorphs(sex)
+    {
+        const generic = this._genericData, pattern = new RegExp(generic.morphTargetPattern, "u"), root = this._GetSex(sex).root, archetypes = [];
         for (const path of this.ListPartNames(sex, this._archetypeName))
         {
             const code = pattern.exec(path.slice(path.lastIndexOf("/") + 1));
-            if (code !== null) names.push(((generic.morphTargetUpperCase ? code[1].toUpperCase() : code[1]) + generic.morphTargetSuffix).toLowerCase());
+            if (code === null) continue;
+            const morph = ((generic.morphTargetUpperCase ? code[1].toUpperCase() : code[1]) + generic.morphTargetSuffix).toLowerCase();
+            archetypes.push({ folder: path.slice(root.length), morph });
         }
-        return names;
+        return archetypes;
     }
 
     /**

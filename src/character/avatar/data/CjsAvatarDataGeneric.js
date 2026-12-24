@@ -168,6 +168,7 @@ import { CjsAvatarDataEffectSetup } from "./CjsAvatarDataEffectSetup.js";
         [ meta.ATTR, "materialMaps", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "materialOperation", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "utilityShapeFolder", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "recipeSculptFolders", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "additiveBlendMode", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "animationLayers", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "defaultTuckStates", meta.READWRITE | meta.PERSIST ],
@@ -817,6 +818,14 @@ export class CjsAvatarDataGeneric extends IRoot
      */
     @type.string
     utilityShapeFolder = "";
+
+    /**
+     * The folders, below the sex's root, a recipe entry names to be a face or body shape: a morph's weight, for the
+     * archetype's sculpt, rather than a part (`facemodifiers/nose_downshape`). `CjsAvatarDataMgr.GetRecipeSculptMorphName`
+     * reads an entry's path by them.
+     */
+    @type.string.array()
+    recipeSculptFolders = [];
 
     /**
      * Whether a character's named animation layers blend additively over the base layer (`SetAdditiveBlendMode`):
