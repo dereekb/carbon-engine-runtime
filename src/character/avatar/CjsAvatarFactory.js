@@ -31,6 +31,7 @@ import { CjsAvatarDataPartType } from "./data/CjsAvatarDataPartType.js";
 import { CjsAvatarDataSectionField } from "./data/CjsAvatarDataSectionField.js";
 import "./build/CjsAvatarBuildCloth.js";
 import { Tr2ClothingActor } from "../trinity/trinityCore/Tr2ClothingActor.js";
+import { CjsCharacterLibraryConfiguration } from "./data/CjsCharacterLibraryConfiguration.js";
 
 /**
  * @typedef {import("./CjsAvatarDoll.js").CjsAvatarDoll} CjsAvatarDoll
@@ -798,8 +799,11 @@ export class CjsAvatarFactory
      * list forms (`normalizeCharacterYamlValues`). A modifier's `colors` (the file writes it as Python repr text, which the character format reads as its list) takes two shapes (every `.prs` under
      * `res:/graphics/character/` and `res:/animation_gstate/`, build 3670638, 380 recipes): three RGBA tuples, one per
      * colour area (3990 entries); or, for an entry that names a `pattern`, the pattern's items as a patterned palette
-     * writes them (20 entries, all garments and arms). `match`: the character recipes `listRecipes` lists.
-     * @type {{ kinds: Object<string, object>, sourceLists: Object<string, Object<string, (string|string[]|object)>>, match: string }}
+     * writes them (20 entries, all garments and arms). `tagNames`: the shipped catalogue's
+     * (`CjsCharacterLibraryConfiguration.tagNames`), as a recipe's inline decal is tagged as an older .proj file is
+     * (build 3857798: the five `.prs` that hold one all name its class by the former module path). `match`: the
+     * character recipes `listRecipes` lists.
+     * @type {{ kinds: Object<string, object>, sourceLists: Object<string, Object<string, (string|string[]|object)>>, tagNames: Object<string, string>, match: string }}
      */
     static recipeConfiguration = {
         kinds: { recipes: { className: "CjsCharacterRecipe", pdpType: CjsCharacterPdpType.RECIPE, envelope: true, items: "CjsCharacterRecipeModifier", leading: "sex", list: "modifiers" } },
@@ -812,7 +816,7 @@ export class CjsAvatarFactory
                 colors: { list: "colors", pattern: [ "patternColor1", "patternColor2", "patternColor3", "patternAreaColor2", "patternAreaColor3", "patternTransform", "patternRotation" ] }
             }
         },
-        tagNames: {},
+        get tagNames() { return CjsCharacterLibraryConfiguration.tagNames; },
         match: "res:/graphics/character/**/*.prs"
     };
 
@@ -829,9 +833,14 @@ export class CjsAvatarFactory
     {
         const configuration = CjsAvatarFactory.recipeConfiguration;
         const extension = CjsCharacterObjectBuilder.getRouteExtension(configuration.match);
-        const tagHandlers = createCharacterYamlTagHandlers(configuration.sourceLists, configuration.tagNames);
+        // Made at the first recipe: `tagNames` reads the shipped catalogue's rows, whose classes a host that starts only
+        // the factory has not registered yet.
+        let tagHandlers = null;
         CjsLoadingObject.registerObjectBuilder(extension, (bytes, context) =>
-            new CjsCharacterObjectBuilder(bytes, "recipes", normalizeResourcePath(context.path), configuration, tagHandlers));
+        {
+            tagHandlers ??= createCharacterYamlTagHandlers(configuration.sourceLists, configuration.tagNames);
+            return new CjsCharacterObjectBuilder(bytes, "recipes", normalizeResourcePath(context.path), configuration, tagHandlers);
+        });
     }
 
     /**

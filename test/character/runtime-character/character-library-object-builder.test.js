@@ -77,6 +77,17 @@ test("recipes retain leading sex, typed modifiers, source refs and embedded deca
     assert.equal(noSex.modifiers[0].path, "hair/style");
 });
 
+test("a recipe's inline decal reads under the content's older module path too, beside the entry's own values", () =>
+{
+    const recipe = Builder("- male\n- category: tattoo\n  path: tattoo/head/example\n  weight: 0.9\n  decaldata: !!python/object:eve.client.script.paperDoll.projectedDecals.ProjectedDecal\n    layeres: 0\n    mode: 1\n    texturePath: res:/Original/Decal.dds\n- category: hair\n  path: hair/style\n  weight: 1\n", "recipes", "res:/test/character/source.prs").CreateObject();
+    assert.deepEqual([ recipe.sex, recipe.modifiers.length ], [ "male", 2 ], "the entry after the decal reads too");
+    const [ { path, weight, decalData } ] = recipe.modifiers;
+    assert.deepEqual([ path, weight ], [ "tattoo/head/example", 0.9 ]);
+    assert.equal(Object.getPrototypeOf(decalData), CjsProjectedDecal.prototype);
+    assert.deepEqual([ decalData.layeres, decalData.mode, decalData.texturePath ], [ 0, 1, "res:/Original/Decal.dds" ]);
+    assert.throws(() => Builder("- male\n- path: hair/style\n  decaldata: !!python/object:missing.Class {}\n", "recipes").CreateObject(), /no explicit handler/u);
+});
+
 test("a .type tuple's slots read into named fields; a shorter tuple keeps the defaults; a longer one throws", () =>
 {
     const full = Builder("!!python/tuple [tattoo/head/example, v1, ink, [5, 6]]", "types").CreateObject();
