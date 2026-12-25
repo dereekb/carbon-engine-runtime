@@ -49,6 +49,7 @@ const TIERS = [ [ "sm_lo", 3 ], [ "sm_hi", 4 ], [ "sm_depth", 5 ] ];
 const MAIN_SCENE_RESOURCES = [ "EveSpaceSceneEnvMap", "EveSpaceSceneShadowMap", "SSAOMap", "LightProfileArray", "ShadowMapAtlas", "EveSpaceSceneDynamicShadowMap", "LightIndexBuffer", "LightBuffer" ];
 
 const ONE = 0x3f800000;
+const MINUS_ONE = 0xbf800000;
 
 // The Picking pixel stage of the shipped res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/quadv5.sm_depth
 // (and skinned_quadv5.sm_depth, byte-identical), read with our own effect reader, which every entry's Picking takes:
@@ -60,14 +61,21 @@ const SPACE_PICKING = {
     outputs: [ [ 0, "vec4<f32>" ] ]
 };
 
-// The techniques of the space entries with a Shadow caster.
-const TECHNIQUES = [ "Main", "Depth", "Picking", "Shadow" ];
+// The techniques of the space entries with the two casters, the sun cascades' and the local lights'.
+const TECHNIQUES = [ "Main", "Depth", "Picking", "Shadow", "DynamicLightShadow" ];
 
-// The quad v5 caster's states on Shadow, the others none. Carbon's FX names: CULLMODE 22 (CW is stored as 3),
+// The quad v5 casters' states on Shadow and DynamicLightShadow, the others none; the second draws into the reversed-depth
+// shadow map atlas, so its biases are negative. Carbon's FX names: CULLMODE 22 (CW is stored as 3),
 // COLORWRITEENABLE 168, SLOPESCALEDEPTHBIAS 175, DEPTHBIAS 195.
 const CASTER_STATES = {
-    title: "Shadow takes the quad v5 caster's states (CullMode CW, ColorWriteEnable 0, DepthBias 1, SlopeScaleDepthBias 1); the others none",
-    states: { Main: [], Depth: [], Picking: [], Shadow: [ [ 22, 3 ], [ 168, 0 ], [ 175, ONE ], [ 195, ONE ] ] }
+    title: "Shadow takes the quad v5 caster's states (CullMode CW, ColorWriteEnable 0, DepthBias 1, SlopeScaleDepthBias 1), DynamicLightShadow the same with both biases -1; the others none",
+    states: {
+        Main: [],
+        Depth: [],
+        Picking: [],
+        Shadow: [ [ 22, 3 ], [ 168, 0 ], [ 175, ONE ], [ 195, ONE ] ],
+        DynamicLightShadow: [ [ 22, 3 ], [ 168, 0 ], [ 175, MINUS_ONE ], [ 195, MINUS_ONE ] ]
+    }
 };
 
 /**
@@ -179,7 +187,8 @@ const DOUBLE = {
         Main: [ "NormalMap", "WrinkleNormalMap", "WrinkleNormalCorrectionMap", "WrinkleDiffuseMap", "WrinkleZoneMap", "SpecularMap", "DiffuseMap", "FresnelLookupMap", "CutMaskMap", ...MAIN_SCENE_RESOURCES ],
         Depth: [ "NormalMap", "WrinkleNormalMap", "WrinkleNormalCorrectionMap", "WrinkleZoneMap", "DiffuseMap", "CutMaskMap" ],
         Picking: [],
-        Shadow: [ "DiffuseMap", "CutMaskMap" ]
+        Shadow: [ "DiffuseMap", "CutMaskMap" ],
+        DynamicLightShadow: [ "DiffuseMap", "CutMaskMap" ]
     },
     stageConstants: {
         passNames: {},
@@ -194,7 +203,8 @@ const DOUBLE = {
         Main: [ "EveSpaceSceneEnvMapSampler", "LightProfileSampler", "ShadowMapAtlasSampler", "GlowMapSampler", "DiffuseMapSampler" ],
         Depth: [ "GlowMapSampler", "DiffuseMapSampler" ],
         Picking: [],
-        Shadow: [ "GlowMapSampler", "DiffuseMapSampler" ]
+        Shadow: [ "GlowMapSampler", "DiffuseMapSampler" ],
+        DynamicLightShadow: [ "GlowMapSampler", "DiffuseMapSampler" ]
     },
     ownSamplers: {},
     renderStates: CASTER_STATES,
@@ -258,7 +268,8 @@ const SINGLE = {
         Main: [ "NormalMap", "WrinkleNormalMap", "WrinkleNormalCorrectionMap", "WrinkleDiffuseMap", "WrinkleZoneMap", "SpecularMap", "DiffuseMap", "BeckmannLookup", "CutMaskMap", ...MAIN_SCENE_RESOURCES ],
         Depth: [ "NormalMap", "WrinkleNormalMap", "WrinkleNormalCorrectionMap", "WrinkleZoneMap", "DiffuseMap", "CutMaskMap" ],
         Picking: [],
-        Shadow: [ "CutMaskMap" ]
+        Shadow: [ "CutMaskMap" ],
+        DynamicLightShadow: [ "CutMaskMap" ]
     },
     stageConstants: {
         passNames: {},
@@ -273,7 +284,8 @@ const SINGLE = {
         Main: [ "EveSpaceSceneEnvMapSampler", "LightProfileSampler", "ShadowMapAtlasSampler", "GlowMapSampler", "DiffuseMapSampler" ],
         Depth: [ "GlowMapSampler", "DiffuseMapSampler" ],
         Picking: [],
-        Shadow: [ "GlowMapSampler" ]
+        Shadow: [ "GlowMapSampler" ],
+        DynamicLightShadow: [ "GlowMapSampler" ]
     },
     ownSamplers: {},
     renderStates: CASTER_STATES,
@@ -337,7 +349,8 @@ const LINEAR = {
         Main: [ "NormalMap", "SpecularMap", "DiffuseMap", "ClothingReflectionCube", "FresnelLookupMap", "ColorNdotLLookupMap", "CutMaskMap", ...MAIN_SCENE_RESOURCES ],
         Depth: [ "NormalMap", "DiffuseMap", "CutMaskMap" ],
         Picking: [],
-        Shadow: [ "CutMaskMap" ]
+        Shadow: [ "CutMaskMap" ],
+        DynamicLightShadow: [ "CutMaskMap" ]
     },
     stageConstants: {
         passNames: {},
@@ -352,7 +365,8 @@ const LINEAR = {
         Main: [ "EveSpaceSceneEnvMapSampler", "LightProfileSampler", "ShadowMapAtlasSampler", "GlowMapSampler", "DiffuseMapSampler", "ClothingReflectionCubeSampler" ],
         Depth: [ "GlowMapSampler", "DiffuseMapSampler" ],
         Picking: [],
-        Shadow: [ "GlowMapSampler" ]
+        Shadow: [ "GlowMapSampler" ],
+        DynamicLightShadow: [ "GlowMapSampler" ]
     },
     // ANISOTROPIC / LINEAR / LINEAR, CLAMP on all three, max anisotropy 16.
     ownSamplers: { ClothingReflectionCubeSampler: [ 3, 2, 2, 3, 3, 3, 16 ] },
@@ -424,7 +438,8 @@ const BRDF = {
         Main: [ "NormalMap", "SpecularMap", "DiffuseMap", "ClothingReflectionCube", "FresnelLookupMap", "ColorNdotLLookupMap", "CutMaskMap", ...MAIN_SCENE_RESOURCES ],
         Depth: [ "NormalMap", "DiffuseMap", "CutMaskMap" ],
         Picking: [],
-        Shadow: [ "CutMaskMap" ]
+        Shadow: [ "CutMaskMap" ],
+        DynamicLightShadow: [ "CutMaskMap" ]
     },
     stageConstants: {
         passNames: {},
@@ -441,7 +456,8 @@ const BRDF = {
         Main: [ "EveSpaceSceneEnvMapSampler", "LightProfileSampler", "ShadowMapAtlasSampler", "GlowMapSampler", "DiffuseMapSampler", "ShadowCubeMap0Sampler" ],
         Depth: [ "GlowMapSampler", "DiffuseMapSampler" ],
         Picking: [],
-        Shadow: [ "GlowMapSampler" ]
+        Shadow: [ "GlowMapSampler" ],
+        DynamicLightShadow: [ "GlowMapSampler" ]
     },
     // ClothingReflectionCube's sampler, as the shipped container names it: ANISOTROPIC / LINEAR / LINEAR, CLAMP on all
     // three, max anisotropy 16.
@@ -595,7 +611,7 @@ const GLASS = {
     name: "the space glass",
     effect: "/custom/interior/glassshader.fx",
     // No Depth: a transparent entry has none.
-    techniques: [ "Main", "Picking", "Shadow" ],
+    techniques: [ "Main", "Picking", "Shadow", "DynamicLightShadow" ],
     // Its lit pixel stage binds 12 texture units (5 maps, the environment map, the sun shadow map, and the V5 lights'
     // 3 textures and 2 buffers), within WebGL2's 16. No SSAO map: a transparent entry applies none.
     constants: GLASS_CONSTANTS,
@@ -625,7 +641,8 @@ const GLASS = {
         Main: [ "DiffuseMap" ],
         "Main/1": [ "GlowMap", "NormalMap", "SpecularMap", "DiffuseMap", "GlassReflectionCube", ...MAIN_SCENE_RESOURCES.filter(r => r !== "SSAOMap") ],
         Picking: [],
-        Shadow: [ "CutMaskMap" ]
+        Shadow: [ "CutMaskMap" ],
+        DynamicLightShadow: [ "CutMaskMap" ]
     },
     stageConstants: {
         main: "Main's pass 0 pixel stage reads the shipped one's 3 constants, pass 1's the shipped one's 11, Shadow's CutMaskInfluence alone",
@@ -639,14 +656,15 @@ const GLASS = {
         Main: [ "DiffuseMapSampler" ],
         "Main/1": [ "EveSpaceSceneEnvMapSampler", "LightProfileSampler", "ShadowMapAtlasSampler", "GlowMapSampler", "DiffuseMapSampler", "ClothingReflectionCubeSampler" ],
         Picking: [],
-        Shadow: [ "GlowMapSampler" ]
+        Shadow: [ "GlowMapSampler" ],
+        DynamicLightShadow: [ "GlowMapSampler" ]
     },
     // GlassReflectionCube's sampler, as the shipped container names it: ANISOTROPIC / LINEAR / LINEAR, CLAMP on all
     // three, max anisotropy 16.
     ownSamplers: { ClothingReflectionCubeSampler: [ 3, 2, 2, 3, 3, 3, 16 ] },
     renderStates: {
-        title: "Main's passes take the shipped states (the tint ZERO/SRCCOLOR two-sided without depth write, the lit pass ONE/ONE with depth write), Shadow the quad v5 caster's, Picking none",
-        states: { Main: GLASS_TINT_STATES, "Main/1": GLASS_LIT_STATES, Picking: [], Shadow: CASTER_STATES.states.Shadow }
+        title: "Main's passes take the shipped states (the tint ZERO/SRCCOLOR two-sided without depth write, the lit pass ONE/ONE with depth write), the two casters the quad v5 casters', Picking none",
+        states: { Main: GLASS_TINT_STATES, "Main/1": GLASS_LIT_STATES, Picking: [], Shadow: CASTER_STATES.states.Shadow, DynamicLightShadow: CASTER_STATES.states.DynamicLightShadow }
     },
     srgbPin: "GlassTransparencyColor",
     srgbLater: "Main/1"
@@ -767,7 +785,8 @@ const HAIR = {
         "Main/1": HAIR_MAIN_RESOURCES,
         Depth: [ "NormalMap", "DiffuseMap" ],
         Picking: [],
-        Shadow: [ "DiffuseMap", "CutMaskMap" ]
+        Shadow: [ "DiffuseMap", "CutMaskMap" ],
+        DynamicLightShadow: [ "DiffuseMap", "CutMaskMap" ]
     },
     stageConstants: {
         main: "Main's two pixel stages read the shipped ones' 10 constants; Shadow reads MaterialDiffuseColor and CutMaskInfluence, not the shipped one's DecalClip (a departure)",
@@ -782,7 +801,8 @@ const HAIR = {
         "Main/1": HAIR_MAIN_SAMPLERS,
         Depth: [ "GlowMapSampler", "DiffuseMapSampler" ],
         Picking: [],
-        Shadow: [ "GlowMapSampler", "DiffuseMapSampler" ]
+        Shadow: [ "GlowMapSampler", "DiffuseMapSampler" ],
+        DynamicLightShadow: [ "GlowMapSampler", "DiffuseMapSampler" ]
     },
     // TangentSampler's states, ANISOTROPIC / LINEAR / LINEAR, WRAP / WRAP / CLAMP, max anisotropy 16, equal
     // EveSpaceSceneEnvMapSampler's, so Carbon's MergeSamplers makes the two one record, under the environment map's name,
@@ -792,13 +812,14 @@ const HAIR = {
     // BLENDOP 171, SEPARATEALPHABLENDENABLE 206, SRCBLENDALPHA 207, DESTBLENDALPHA 208; blends ONE 2, SRCALPHA 5,
     // INVSRCALPHA 6; ADD 1.
     renderStates: {
-        title: "Main's passes take the shipped states (pass 0 opaque with depth write, pass 1 blended without, its alpha added), Shadow the quad v5 caster's, Depth and Picking none",
+        title: "Main's passes take the shipped states (pass 0 opaque with depth write, pass 1 blended without, its alpha added), the two casters the quad v5 casters', Depth and Picking none",
         states: {
             Main: [ [ 7, 1 ], [ 14, 1 ], [ 19, 5 ], [ 20, 6 ], [ 23, 4 ], [ 27, 0 ], [ 171, 1 ] ],
             "Main/1": [ [ 14, 0 ], [ 27, 1 ], [ 206, 1 ], [ 207, 2 ], [ 208, 2 ] ],
             Depth: [],
             Picking: [],
-            Shadow: CASTER_STATES.states.Shadow
+            Shadow: CASTER_STATES.states.Shadow,
+            DynamicLightShadow: CASTER_STATES.states.DynamicLightShadow
         }
     },
     srgbPin: "MaterialDiffuseColor",
@@ -856,7 +877,8 @@ const PLAIN_HAIR = {
         Main: [ "NormalMap", "SpecularMap", "DiffuseMap", ...MAIN_SCENE_RESOURCES ],
         Depth: [ "NormalMap", "DiffuseMap" ],
         Picking: [],
-        Shadow: [ "CutMaskMap" ]
+        Shadow: [ "CutMaskMap" ],
+        DynamicLightShadow: [ "CutMaskMap" ]
     },
     stageConstants: {
         main: "the Main pixel stage reads the shipped Main's 8 constants; Shadow reads CutMaskInfluence alone, as shipped",
@@ -871,13 +893,14 @@ const PLAIN_HAIR = {
         Main: [ "EveSpaceSceneEnvMapSampler", "LightProfileSampler", "ShadowMapAtlasSampler", "GlowMapSampler", "DiffuseMapSampler" ],
         Depth: [ "GlowMapSampler", "DiffuseMapSampler" ],
         Picking: [],
-        Shadow: [ "GlowMapSampler" ]
+        Shadow: [ "GlowMapSampler" ],
+        DynamicLightShadow: [ "GlowMapSampler" ]
     },
     ownSamplers: {},
     // Carbon's FX names: ALPHABLENDENABLE 27, SEPARATEALPHABLENDENABLE 206, SRCBLENDALPHA 207, DESTBLENDALPHA 208; ONE 2.
     renderStates: {
-        title: "Main takes the shipped states (opaque, the separate alpha ONE/ONE), Shadow the quad v5 caster's, Depth and Picking none",
-        states: { Main: [ [ 27, 0 ], [ 206, 1 ], [ 207, 2 ], [ 208, 2 ] ], Depth: [], Picking: [], Shadow: CASTER_STATES.states.Shadow }
+        title: "Main takes the shipped states (opaque, the separate alpha ONE/ONE), the two casters the quad v5 casters', Depth and Picking none",
+        states: { Main: [ [ 27, 0 ], [ 206, 1 ], [ 207, 2 ], [ 208, 2 ] ], Depth: [], Picking: [], Shadow: CASTER_STATES.states.Shadow, DynamicLightShadow: CASTER_STATES.states.DynamicLightShadow }
     },
     srgbPin: "MaterialDiffuseColor"
 };
@@ -1048,7 +1071,10 @@ for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, PORTRAIT, EYE, GLASS, EYE_WE
         const names = stage => stage.constants.filter(c => !c.isAutoregister && c.name !== "CharacterSpaceSceneData").map(c => c.name).sort();
         assert.deepEqual(names(webgpu.stage("Main", 1)), [ ...table.stageConstants.mainNames ].sort());
         for (const [ pass, expected ] of Object.entries(table.stageConstants.passNames)) assert.deepEqual(names(webgpu.stage(pass, 1)), [ ...expected ].sort(), pass);
-        if (table.techniques.includes("Shadow")) assert.deepEqual(names(webgpu.stage("Shadow", 1)), table.stageConstants.shadowNames);
+        for (const caster of [ "Shadow", "DynamicLightShadow" ])
+        {
+            if (table.techniques.includes(caster)) assert.deepEqual(names(webgpu.stage(caster, 1)), table.stageConstants.shadowNames, caster);
+        }
         for (const pass of webgpu.passes.filter(p => passOf(p)[0] === "Main")) assert.deepEqual(names(webgpu.stage(pass, 0)), [ "TransformUV0" ], pass);
     });
 

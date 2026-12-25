@@ -70,12 +70,12 @@ float3 GetAvatarHairPlainSpaceColor( AvatarHairSurface surface, float3 worldPosi
     // in the depth the opaque lists are bounded by. The transparent list chains
     // into the opaque one (ComputeLightLists.fx:324-329), so it holds every
     // light of the tile's opaque list too (DynamicLighting.fxh, LIGHT_LIST_TYPE_TRANSPARENT).
-    // Departure: local lights from the transparent tile list, unshadowed, in place of the interior's ten lights, their falloff and cone, and the sm_hi and sm_depth tiers' two cube shadows.
+    // Departure: local lights from the transparent tile list, shadowed from the shadow map atlas where the light casts, in place of the interior's ten lights, their falloff and cone, and the sm_hi and sm_depth tiers' two cube shadows.
     ShadowData shadowData = GetShadowData( vpos, PerFramePS );
     for( uint node = GetDynamicLightingListHead( uint2( vpos ), uint( PerFramePS.RenderTargetData.x ), LIGHT_LIST_TYPE_TRANSPARENT ); node != 0; node = LightIndexBuffer[node + 1] )
     {
         ComputedDynamicLight light;
-        if( GetQuadV5DynamicLight( shadowData, LightIndexBuffer[node], worldPosition, PerFramePS, light ) )
+        if( GetQuadV5DynamicLightOffSurface( shadowData, LightIndexBuffer[node], worldPosition, SUN_SURFACE_BIAS, PerFramePS, light ) )
         {
             color += GetAvatarHairLight( surface, light.lightDirection, light.lightColor );
         }
@@ -189,6 +189,23 @@ technique Shadow
         ColorWriteEnable = 0;
         DepthBias = 1.0;
         SlopeScaleDepthBias = 1.0;
+        VertexShader = compile vs_5_0 AvatarHairShadowVS();
+        PixelShader = compile ps_5_0 AvatarHairPlainShadowPS();
+    }
+}
+
+// The local lights' caster, into the shadow map atlas: the Shadow stages under the quad v5 DynamicLightShadow pass's
+// states but for its slope bias, -6 there. The atlas is reversed depth, so the biases are negative; the casters are the
+// faces turned from the light, and six texels of slope part a chin from its shadow by about a centimetre.
+// Departure: a DynamicLightShadow technique, which the shipped effect does not have.
+technique DynamicLightShadow
+{
+    pass P0
+    {
+        CullMode = CW;
+        ColorWriteEnable = 0;
+        DepthBias = -1.0;
+        SlopeScaleDepthBias = -1.0;
         VertexShader = compile vs_5_0 AvatarHairShadowVS();
         PixelShader = compile ps_5_0 AvatarHairPlainShadowPS();
     }

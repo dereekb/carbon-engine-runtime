@@ -125,3 +125,20 @@ technique Shadow
         PixelShader = compile ps_5_0 GlassShaderShadowPS();
     }
 }
+
+// The local lights' caster, into the shadow map atlas: the Shadow stages under the quad v5 DynamicLightShadow pass's
+// states but for its slope bias, -6 there. The atlas is reversed depth, so the biases are negative; the casters are the
+// faces turned from the light, and six texels of slope part a chin from its shadow by about a centimetre.
+// Departure: a DynamicLightShadow technique, which the shipped effect does not have.
+technique DynamicLightShadow
+{
+    pass P0
+    {
+        CullMode = CW;
+        ColorWriteEnable = 0;
+        DepthBias = -1.0;
+        SlopeScaleDepthBias = -1.0;
+        VertexShader = compile vs_5_0 SkinShadowVS();
+        PixelShader = compile ps_5_0 GlassShaderShadowPS();
+    }
+}

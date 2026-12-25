@@ -54,7 +54,7 @@ float3 GetAvatarLinearSpaceColor( AvatarLinearSurface surface, float3 worldPosit
     float3 sunColor = PerFramePS.SunDiffuseColor.rgb * GetSunShadow( vpos ) * CharacterSpaceSceneData.z;
     color += GetAvatarLinearLight( surface, PerFramePS.SunDirection.xyz, sunColor );
 
-    // Departure: local lights from the opaque tile list only, unshadowed, in place of the interior's ten lights, their falloff and cone, their four spot shadow maps and noise map.
+    // Departure: local lights from the opaque tile list only, shadowed from the shadow map atlas where the light casts, in place of the interior's ten lights, their falloff and cone, their four spot shadow maps and noise map.
     ShadowData shadowData = GetShadowData( vpos, PerFramePS );
     for( uint node = GetDynamicLightingListHead( uint2( vpos ), uint( PerFramePS.RenderTargetData.x ), LIGHT_LIST_TYPE_OPAQUE ); node != 0; node = LightIndexBuffer[node + 1] )
     {
@@ -162,6 +162,23 @@ technique Shadow
         ColorWriteEnable = 0;
         DepthBias = 1.0;
         SlopeScaleDepthBias = 1.0;
+        VertexShader = compile vs_5_0 SkinShadowVS();
+        PixelShader = compile ps_5_0 AvatarLinearShadowPS();
+    }
+}
+
+// The local lights' caster, into the shadow map atlas: the Shadow stages under the quad v5 DynamicLightShadow pass's
+// states but for its slope bias, -6 there. The atlas is reversed depth, so the biases are negative; the casters are the
+// faces turned from the light, and six texels of slope part a chin from its shadow by about a centimetre.
+// Departure: a DynamicLightShadow technique, which the shipped effect does not have.
+technique DynamicLightShadow
+{
+    pass P0
+    {
+        CullMode = CW;
+        ColorWriteEnable = 0;
+        DepthBias = -1.0;
+        SlopeScaleDepthBias = -1.0;
         VertexShader = compile vs_5_0 SkinShadowVS();
         PixelShader = compile ps_5_0 AvatarLinearShadowPS();
     }
