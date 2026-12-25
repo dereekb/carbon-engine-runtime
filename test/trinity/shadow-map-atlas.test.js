@@ -81,6 +81,30 @@ test("atlas settings derive Carbon's table, including the raytraced wrap", () =>
     assert.equal(raytraced.entryMaxSize, 0);
 });
 
+test("the atlas's largest size caps the settings and leaves the default table alone", () =>
+{
+    const derive = Tr2LightManager.calculateShadowMapAtlasSettings;
+    assert.equal(Tr2LightManager.shadowMapAtlasMaxSizeLog2, 14);
+    assert.deepEqual(derive(ShadowQuality.SHADOW_HIGH, 14), derive(ShadowQuality.SHADOW_HIGH));
+    assert.deepEqual(derive(ShadowQuality.SHADOW_HIGH, 12), derive(ShadowQuality.SHADOW_LOW));
+    assert.equal(derive(ShadowQuality.SHADOW_HIGH, 12).entryMaxSize, 2048);
+    assert.deepEqual(derive(ShadowQuality.SHADOW_LOW, 14), derive(ShadowQuality.SHADOW_LOW));
+    assert.equal(derive(ShadowQuality.SHADOW_DISABLED, 12).size, 0);
+});
+
+test("a caster whose sphere holds the camera gets the largest cell, not an empty one", () =>
+{
+    withDynamicShadows(() =>
+    {
+        const manager = new Tr2LightManager();
+        for (let frame = 1; frame < 3; frame++) manager.SetShadowQuality(ShadowQuality.SHADOW_HIGH, frame);
+        manager.SetFrustum(frustumWithSizes([ 3.4028234663852886e38 ]));
+        manager.AddLight(caster(0, { innerAngle: 0.5 }));
+        manager.ResolveLightData();
+        assert.equal(manager.GetLightData()[0].shadowMapScale * 16, 1 << 13);
+    });
+});
+
 test("SetShadowQuality collapses the frame mask into the atlas quality", () =>
 {
     withDynamicShadows(() =>

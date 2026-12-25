@@ -104,9 +104,11 @@ function align(value, alignment)
  * entryMaxSize 8192 >> 14 = 0).
  *
  * @param {number} shadowQuality ShadowQuality ordinal.
+ * @param {number} [maxSizeLog2] Not in Carbon: the largest atlas allowed, as
+ *   log2 of its side; the entry sizes follow the size it leaves.
  * @returns {object} ShadowMapAtlasSettings (actualTextureSize starts 0).
  */
-function calculateShadowMapAtlasSettings(shadowQuality)
+function calculateShadowMapAtlasSettings(shadowQuality, maxSizeLog2 = HIGH_QUALITY_ATLAS_SIZE_LOG2)
 {
   const settings = {
     actualTextureSize: 0,
@@ -129,6 +131,7 @@ function calculateShadowMapAtlasSettings(shadowQuality)
       settings.sizeLog2 = HIGH_QUALITY_ATLAS_SIZE_LOG2;
       break;
   }
+  settings.sizeLog2 = Math.min(settings.sizeLog2, maxSizeLog2);
   if (shadowQuality !== ShadowQuality.SHADOW_DISABLED)
   {
     settings.size = 1 << settings.sizeLog2;
@@ -312,6 +315,14 @@ export class Tr2LightManager extends Tr2DeviceResource
   })
   static useDynamicLightsShadows = false;
 
+  /**
+   * Not in Carbon: the largest shadow map atlas, as log2 of its side. Carbon's
+   * is 16384 squared at SHADOW_HIGH, 1 GB of depth, which a scene with one or
+   * two shadow-casting lights does not need. The default changes nothing; read
+   * when the shadow quality is set, once a frame.
+   */
+  static shadowMapAtlasMaxSizeLog2 = HIGH_QUALITY_ATLAS_SIZE_LOG2;
+
   /** The atlas-settings derivation, exposed for tests (Carbon cpp:92-122). */
   static calculateShadowMapAtlasSettings = calculateShadowMapAtlasSettings;
 
@@ -368,9 +379,9 @@ export class Tr2LightManager extends Tr2DeviceResource
     this._nextFrameShadowQuality |= 1 << shadowQuality;
 
     const clamped = Math.min(shadowQuality, this._shadowMap.qualityUsedByAtlas);
-    this._shadowMap.atlasSettings = calculateShadowMapAtlasSettings(clamped);
+    this._shadowMap.atlasSettings = calculateShadowMapAtlasSettings(clamped, Tr2LightManager.shadowMapAtlasMaxSizeLog2);
     this._shadowMap.atlasSettings.actualTextureSize =
-      calculateShadowMapAtlasSettings(this._shadowMap.qualityUsedByAtlas).size;
+      calculateShadowMapAtlasSettings(this._shadowMap.qualityUsedByAtlas, Tr2LightManager.shadowMapAtlasMaxSizeLog2).size;
   }
 
   /**
@@ -653,11 +664,11 @@ export class Tr2LightManager extends Tr2DeviceResource
     {
       if ((this._records[i].flags & Tr2LightManager.FLAG_CASTS_SHADOWS) !== 0)
       {
-        let sizeAcross = this._frustum
+        // FLT_MAX is finite, and as a uint32 it is 0: clamped here, before the atlas shifts it.
+        const sizeAcross = this._frustum
           ? this._frustum.GetPixelSizeAccrossEst__CenterRadius(this._records[i].position, this._records[i].radius)
           : 0;
-        if (!Number.isFinite(sizeAcross)) sizeAcross = 1 << HIGH_QUALITY_ATLAS_SIZE_LOG2;
-        lightTuples.push({ lightIndex: i, sizeAcross });
+        lightTuples.push({ lightIndex: i, sizeAcross: Math.min(sizeAcross, INFINITE_SIZE_CLAMP) });
       }
     }
 
