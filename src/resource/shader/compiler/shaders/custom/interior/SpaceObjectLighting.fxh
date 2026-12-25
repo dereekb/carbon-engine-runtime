@@ -76,6 +76,28 @@ bool GetQuadV5DynamicLight( ShadowData shadowData, uint index, float3 litPositio
     return true;
 }
 
+// Not in Carbon: GetQuadV5DynamicLight for a surface of many thin layers, hair,
+// whose lights shade it from the shadow map atlas as if it lay surfaceBias
+// metres nearer to them, so its layers stay out of each other's shadow. A light
+// that casts nothing, and every light's own colour, direction and falloff, are
+// GetQuadV5DynamicLight's.
+bool GetQuadV5DynamicLightOffSurface( ShadowData shadowData, uint index, float3 litPosition, float surfaceBias, EveSpaceSceneDataPS perFramePS, out ComputedDynamicLight computedDynamicLight )
+{
+    PerLightData lightData = LightBuffer[index];
+    float3 toLight = lightData.position.xyz - litPosition;
+    float step = ( asuint( lightData.color.w ) & LIGHT_FLAG_CASTS_SHADOWS ) != 0 ? min( surfaceBias, 0.5 * length( toLight ) ) : 0.0;
+    if( !GetDynamicLight( shadowData, index, litPosition + normalize( toLight ) * step, perFramePS, LIGHT_FLAG_AFFECTS_SURFACE, computedDynamicLight ) )
+    {
+        return false;
+    }
+
+    computedDynamicLight.distance += step;
+    float pointLightFuzzyness = clamp( computedDynamicLight.innerRadius / computedDynamicLight.distance, 0.0, 0.8 );
+    computedDynamicLight.lightColor *= GetLocalLightFalloff( computedDynamicLight.distance, computedDynamicLight.radius );
+    computedDynamicLight.lightColor *= 1.0 - pointLightFuzzyness;
+    return true;
+}
+
 // Not in Carbon: evaluates an object's SH lighting in a direction, as the
 // shipped quad v5 stage does. shLighting is EveSpaceObjectDataPS.ShLighting
 // (include/Carbon/SpaceScene/PerObjectData.fxh:52), packed by

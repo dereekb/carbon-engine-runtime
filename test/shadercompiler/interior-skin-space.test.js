@@ -1062,8 +1062,8 @@ for (const [ tier, shaderModel ] of TIERS)
 
 // The shipped quad v5 DynamicLightShadow pass's states, which take the local lights' reversed depth
 // (res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/skinned_quadv5): CullMode CW, ColorWriteEnable 0,
-// SlopeScaleDepthBias -6, DepthBias -1.
-const LOCAL_CASTER_STATES = [ [ 22, 3 ], [ 168, 0 ], [ 175, 0xc0c00000 ], [ 195, 0xbf800000 ] ];
+// SlopeScaleDepthBias -1 (ours; the shipped pass has -6), DepthBias -1.
+const LOCAL_CASTER_STATES = [ [ 22, 3 ], [ 168, 0 ], [ 175, 0xbf800000 ], [ 195, 0xbf800000 ] ];
 
 /**
  * An entry that casts for local lights: its table with a last DynamicLightShadow technique, whose stages are Shadow's
@@ -1080,7 +1080,7 @@ function localCaster(table)
         pixelResources: { ...table.pixelResources, DynamicLightShadow: table.pixelResources.Shadow },
         stageSamplers: { ...table.stageSamplers, DynamicLightShadow: table.stageSamplers.Shadow },
         renderStates: {
-            title: `${table.renderStates.title}; DynamicLightShadow the shipped local caster's (CullMode CW, ColorWriteEnable 0, DepthBias -1, SlopeScaleDepthBias -6)`,
+            title: `${table.renderStates.title}; DynamicLightShadow the shipped local caster's (CullMode CW, ColorWriteEnable 0, DepthBias -1) with our SlopeScaleDepthBias, -1`,
             states: { ...table.renderStates.states, DynamicLightShadow: LOCAL_CASTER_STATES }
         }
     };
@@ -1346,6 +1346,25 @@ for (const table of [ HAIR, HAIR_DXT5N ])
             assert.equal(pixel.match(/discard;/gu).length, 3);
         });
     }
+}
+
+// Ours: hair, whose layers would shade each other, reads a light that casts as if it lay nearer to it
+// (SpaceObjectLighting.fxh's GetQuadV5DynamicLightOffSurface); every other surface reads it where it is.
+for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, PORTRAIT, EYE, GLASS, HAIR, HAIR_DXT5N, PLAIN_HAIR ])
+{
+    const hair = [ HAIR, HAIR_DXT5N, PLAIN_HAIR ].includes(table);
+    test(`${table.name}'s Main reads the local lights ${hair ? "off its surface" : "at its surface"}`, () =>
+    {
+        const { bytes } = compile(table.effect, Platform.PLATFORM_WEBGPU, TARGETS[0][2], TIERS[0][1]);
+        const { passes, stage } = readBack(bytes, table.effect);
+        for (const pass of passes.filter(name => name === "Main" || name === "Main/1"))
+        {
+            const pixel = new TextDecoder().decode(stage(pass, 1).sourceProgram.bytes);
+            if (!pixel.includes("LightIndexBuffer")) continue;
+            assert.equal(/fn GetQuadV5DynamicLightOffSurface\(/u.test(pixel), hair, pass);
+            assert.equal(/fn GetQuadV5DynamicLight\(/u.test(pixel), !hair, pass);
+        }
+    });
 }
 
 // A local light's caster draws the sun caster's stages: the same posed geometry and the same cut.

@@ -53,7 +53,7 @@ float3 GetSkinSingleSpaceDiffuse( SkinSingleSurface surface, float3 worldPositio
     float3 sunColor = PerFramePS.SunDiffuseColor.rgb * GetSunShadow( vpos ) * CharacterSpaceSceneData.z;
     diffuse += GetSkinSingleDiffuseLight( surface, PerFramePS.SunDirection.xyz, sunColor );
 
-    // Departure: local lights from the opaque tile list only, unshadowed, in place of the interior's ten lights, their falloff and cone, their four spot shadow maps and noise map.
+    // Departure: local lights from the opaque tile list only, shadowed from the shadow map atlas where the light casts, in place of the interior's ten lights, their falloff and cone, their four spot shadow maps and noise map.
     ShadowData shadowData = GetShadowData( vpos, PerFramePS );
     for( uint node = GetDynamicLightingListHead( uint2( vpos ), uint( PerFramePS.RenderTargetData.x ), LIGHT_LIST_TYPE_OPAQUE ); node != 0; node = LightIndexBuffer[node + 1] )
     {
@@ -206,6 +206,9 @@ technique SSSSS
 // the shipped quad v5 DynamicLightShadow pass's states, which take the local
 // lights' reversed depth
 // (res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/skinned_quadv5).
+// Ours: the slope bias is -1, not that pass's -6: the casters are the faces
+// turned from the light, and six texels of slope part a chin from its shadow by
+// about a centimetre.
 // Departure: a DynamicLightShadow technique, which the shipped effect does not have.
 technique DynamicLightShadow
 {
@@ -214,7 +217,7 @@ technique DynamicLightShadow
         CullMode = CW;
         ColorWriteEnable = 0;
         DepthBias = -1.0;
-        SlopeScaleDepthBias = -6.0;
+        SlopeScaleDepthBias = -1.0;
         VertexShader = compile vs_5_0 SkinShadowVS();
         PixelShader = compile ps_5_0 SkinSingleShadowPS();
     }
