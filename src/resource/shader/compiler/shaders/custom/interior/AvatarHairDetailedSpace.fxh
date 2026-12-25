@@ -35,9 +35,11 @@ float3 GetAvatarHairDetailedSpaceColor( AvatarHairSurface surface, float3 worldP
     float3 color = GetAvatarSpaceAmbient( surface.normal ) * HairParameters.x * surface.albedo;
 
     // The sun is one more light, scaled by the interior's sun scale.
-    // Departure: the sun added, with its shadow.
+    // Departure: the sun added, with its shadow, taken from the cascades at the hair's own place: most detailed hair
+    // draws in the transparent batch, whose pixels are not in the depth the screen-space map comes from, so the map
+    // holds the scalp's shadow there, which this very hair casts.
     // Not taken: the quad v5 stage's horizon factor on its sun; characters keep their BRDF.
-    float3 sunColor = PerFramePS.SunDiffuseColor.rgb * GetSunShadow( vpos ) * CharacterSpaceSceneData.z;
+    float3 sunColor = PerFramePS.SunDiffuseColor.rgb * GetSunShadowAt( worldPosition, vpos, PerFramePS ) * CharacterSpaceSceneData.z;
     color += GetAvatarHairLight( surface, PerFramePS.SunDirection.xyz, sunColor );
 
     // The transparent list in both passes: the effect cannot know which batch

@@ -4366,6 +4366,28 @@ export class EveSpaceScene extends ITr2Scene
   }
 
   /**
+   * Whether one of the shadow pass's two planets hides the sun from the eye, by the test the shipped ShadowDepth.fx makes
+   * at each pixel. Ours: it goes out in `SplitInfo.y`, which Carbon leaves unused, for our shaders that read the
+   * cascades and not the screen-space map (custom/interior/SpaceObjectShadow.fxh). A planet is far larger than what
+   * they draw is from the eye, so the eye answers for it.
+   *
+   * @returns {boolean} True in a planet's shadow.
+   */
+  _isEyeInPlanetShadow()
+  {
+    const eye = Tr2Renderer.GetViewPosition(), sun = this.sunDirection;
+    const length = Math.hypot(sun[0], sun[1], sun[2]) || 1;
+    for (const planet of this._planetShadowSpheres)
+    {
+      const x = planet[0] - eye[0], y = planet[1] - eye[1], z = planet[2] - eye[2], radius = planet[3] * planet[3];
+      // `sunDirection` runs from the sun; the shader's runs to it.
+      const along = -(x * sun[0] + y * sun[1] + z * sun[2]) / length, distance = x * x + y * y + z * z;
+      if ((along >= 0 || distance <= radius) && radius > 0 && distance - along * along <= radius) return true;
+    }
+    return false;
+  }
+
+  /**
    * Selects the largest on-screen planets, excluding the sun and bodies behind it
    * (cpp:3938-3988). Adapted: caller-owned vec4 values represent native spheres.
    *
@@ -4762,10 +4784,10 @@ export class EveSpaceScene extends ITr2Scene
         GPU_REGION_END(renderContext);
       }
 
+      this.SetupPlanetsAsShadowCaster__RenderContext(renderContext);
+      shadowMap.GetPerSplitData().SplitInfo[1] = this._isEyeInPlanetShadow() ? 1 : 0;
       this.PopulatePerFramePSData__ShadowMap(this._perFramePS, shadowMap, renderContext);
       this.ApplyPerFrameData(renderContext);
-
-      this.SetupPlanetsAsShadowCaster__RenderContext(renderContext);
 
       const result = shadowMap.DrawToShadowMapResult(renderContext, gpuResourcePool, depthMap, cascadedShadowDepth.Get(), this.upscalingAmount, renderer);
       if (renderReason === Tr2RenderReason.TR2RENDERREASON_NORMAL

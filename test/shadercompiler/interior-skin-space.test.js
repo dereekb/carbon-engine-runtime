@@ -799,7 +799,8 @@ const HAIR_CONSTANTS = {
 const HAIR_MAIN_NAMES = Object.keys(HAIR_CONSTANTS).filter(n => n !== "CutMaskInfluence" && n !== "DecalClip");
 
 // What both Main pixel stages bind: the four maps and the V5 Main pass's scene inputs, without SSAO (hair applies none).
-const HAIR_MAIN_RESOURCES = [ "NormalMap", "SpecularMap", "DiffuseMap", "TangentMap", ...MAIN_SCENE_RESOURCES.filter(r => r !== "SSAOMap") ];
+// And the sun's cascades, which it reads at its own place: transparent, it is not in the depth the screen map comes from.
+const HAIR_MAIN_RESOURCES = [ "NormalMap", "SpecularMap", "DiffuseMap", "TangentMap", "EveSpaceSceneCascadedShadowMap", ...MAIN_SCENE_RESOURCES.filter(r => r !== "SSAOMap") ];
 
 // Both Main pixel stages' sampler records: the V5 lights' and the environment map's, then the material's.
 const HAIR_MAIN_SAMPLERS = [ "EveSpaceSceneEnvMapSampler", "LightProfileSampler", "ShadowMapAtlasSampler", "GlowMapSampler", "DiffuseMapSampler" ];
