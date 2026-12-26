@@ -11,6 +11,7 @@ import { CjsSpaceInteriorDynamicRenderable } from "../../../npm/dist/character/s
 import { CjsSpaceInteriorPerObjectData } from "../../../npm/dist/character/space/CjsSpaceInteriorPerObjectData.js";
 import { Tr2Renderer } from "../../../npm/dist/trinity/core/Tr2Renderer.js";
 import { TriRenderBatchAccumulator } from "../../../npm/dist/trinity/core/batch/TriRenderBatch/TriRenderBatchAccumulator.js";
+import { Tr2RenderReason } from "../../../npm/dist/trinity/generated/trinityCore/enums.js";
 import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
 import { mat4 } from "../../../npm/dist/global/math/mat4.js";
 import { quat } from "../../../npm/dist/global/math/quat.js";
@@ -115,6 +116,63 @@ test("the palette is copied each frame; a new rig starts both frames from its ow
     renderable.UpdateSyncronous(null, { localToWorldTransform: mat4.create() });
     assert.deepEqual(joints(Upload(Collect(renderable, OPAQUE)[0], VS_BIT).floats(VS)), [ Array.from(Palette(2, 900)), Array.from(Palette(2, 900)) ],
         "rebinding starts afresh too");
+});
+
+// Ours: a host may place its characters after the update, as one that writes them from its own track does.
+test("a frame's palette, world, sphere and winding are taken at its first ask, after a host's late placing, and its later asks take the same", () =>
+{
+    const palette = Palette(2, 0), skinning = mat4.create();
+    const dynamic = Dynamic([ Mesh({ [OPAQUE]: [ Area("body", { mapping: Uint32Array.of(0, 1) }) ] }) ], { palette, transform: skinning });
+    // Its world box follows its place, as an avatar's does.
+    dynamic.GetWorldBoundingBox = (min, max) =>
+    {
+        min.set([ skinning[12] - 1, -1, -1 ]);
+        max.set([ skinning[12] + 1, 1, 1 ]);
+        return true;
+    };
+    const renderable = new CjsSpaceInteriorDynamicRenderable();
+    renderable.InitializeRenderable({ shadowSizeThreshold: 15 }, dynamic);
+    const parent = mat4.fromTranslation(mat4.create(), [ 0, 0, -50 ]);
+    const update = () => renderable.UpdateSyncronous(null, { localToWorldTransform: parent });
+    const place = (x, base, flip = 1) => { mat4.fromScaling(skinning, [ flip, 1, 1 ]); skinning[12] = x; palette.set(Palette(2, base)); };
+    const drawn = () =>
+    {
+        const batch = Collect(renderable, OPAQUE)[0], floats = Upload(batch, VS_BIT).floats(VS);
+        return { joint: [ floats[0], floats[JOINTS_LAST] ], x: [ floats[WORLD + 12], floats[WORLD_LAST + 12] ], z: floats[WORLD + 14], reversed: batch.shader.reverseWinding };
+    };
+    const base = value => Palette(2, value)[0];
+
+    update();
+    place(1, 100);
+    assert.deepEqual(drawn(), { joint: [ base(100), base(100) ], x: [ 1, 1 ], z: -50, reversed: false }, "the first frame: placed late, it has not moved");
+
+    update();
+    place(2, 200, -1);
+    assert.deepEqual(drawn(), { joint: [ base(200), base(100) ], x: [ 2, 1 ], z: -50, reversed: true }, "last frame's are what it drew, and the winding is this pose's");
+    place(3, 300);
+    assert.deepEqual(drawn(), { joint: [ base(200), base(100) ], x: [ 2, 1 ], z: -50, reversed: true }, "a later pass of the frame draws its first's");
+
+    // The cascades ask before any fill, and the transparent list sorts before its fill.
+    update();
+    place(40, 400);
+    const spheres = [], size = [ -1 ];
+    const shadowFrustum = { IsVisible: (_camera, sphere) => { spheres.push(Array.from(sphere)); return true; }, GetSizeInShadow: () => 20 };
+    assert.equal(renderable.IsCastingShadow__ShadowFrustum(null, shadowFrustum, Tr2RenderReason.TR2RENDERREASON_NORMAL, size), true);
+    assert.deepEqual(spheres[0].slice(0, 3), [ 40, 0, -50 ], "the shadow test's sphere is at the late place");
+    assert.deepEqual(drawn().x, [ 40, 2 ], "and the fill after it takes the same");
+    update();
+    place(60, 500);
+    const eye = Tr2Renderer.GetViewPosition();
+    assert.ok(Math.abs(renderable.GetSortValue() - Math.hypot(eye[0] - 60, eye[1], eye[2] + 50)) < 1e-9, "sorted by the late place");
+
+    // A rig that came in after the update (an edit put in at the visibility query) is drawn, with no last frame.
+    update();
+    dynamic.palette = Palette(3, 900);
+    assert.deepEqual(drawn().joint, [ base(900), base(900) ], "a new rig, after the update");
+
+    update();
+    renderable.InitializeRenderable(null, null);
+    assert.equal(typeof renderable.GetSortValue(), "number", "unbound after an update, it asks no dynamic");
 });
 
 test("each area copies its own joints through its own mapping, both frames; an unbound joint is the identity", () =>

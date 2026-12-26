@@ -43,7 +43,8 @@ const SHADOW_TECHNIQUE = "Shadow";
  * `CjsSpaceInteriorPerAreaData`): the world transform is the holder's world times the dynamic's skinning transform,
  * and last frame's pose rides with this frame's for the velocity map. The holder advances it once per update
  * (`UpdateSyncronous`), so every pass of a frame draws the same pair of poses, and hands it the SH lighting it received
- * (`SetShaderData`). Its batches reverse their winding while that world transform is mirrored. It walks the model's
+ * (`SetShaderData`). Ours: this frame's pose is taken again at the frame's first ask (`_TakePose`), so a character
+ * its host places after the update is drawn where it was placed. Its batches reverse their winding while that world transform is mirrored. It walks the model's
  * areas itself, as `Tr2IntSkinnedObject::GetBatches` does with its own per-area data (Tr2IntSkinnedObject.cpp:195-313),
  * and the areas of the dynamic's simulated garments (`clothMeshes`), which its holder's cloth scene steps, as that
  * method gathered them (`_CommitCloth`).
@@ -101,6 +102,12 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
   /** Whether this frame's world transform is mirrored, so its batches reverse their winding, as `EveChildMesh::m_reverseWinding`. */
   _reverseWinding = false;
 
+  /** Ours: its holder's world transform at the last update, which this frame's pose is taken under. */
+  _parentTransform = mat4.create();
+
+  /** Ours: whether something has asked for this frame's pose since the last update (`_TakePose`). */
+  _isPoseTaken = false;
+
   /** Each drawn area's data, by area, kept from frame to frame (`_CommitAreas`). */
   _areaData = new WeakMap();
 
@@ -133,14 +140,44 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
   {
     const dynamic = this.dynamic, parentTransform = params.localToWorldTransform;
     this._perObjectData.Update(parentTransform, dynamic.GetSkinningTransform(), dynamic.GetSkinningMatrices());
+    mat4.copy(this._parentTransform, parentTransform);
+    this._isPoseTaken = false;
+    this._PlacePose();
+  }
+
+  /**
+   * Ours: takes the dynamic's place and palette again at the first ask of a frame: a cascade's test, a sort or a fill.
+   * Upstream draws what the update took, but a host may place its characters after it, as one that writes them from its
+   * own track over a walk's carry does, and would see them a frame late. Every later pass of the frame draws the same
+   * pair. A Tr2IntSkinnedObject's own data reads its transform when it is filled, too
+   * (Tr2IntSkinnedObject.cpp:184-191).
+   *
+   * @returns {void}
+   */
+  _TakePose()
+  {
+    const dynamic = this.dynamic;
+    if (this._isPoseTaken || dynamic === null) return;
+    this._isPoseTaken = true;
+    this._perObjectData.Retake(this._parentTransform, dynamic.GetSkinningTransform(), dynamic.GetSkinningMatrices());
+    this._PlacePose();
+  }
+
+  /**
+   * The winding and the sphere the shadow test takes, for the pose the per-object data holds.
+   *
+   * @returns {void}
+   */
+  _PlacePose()
+  {
     this._reverseWinding = mat4.determinant(this._perObjectData.worldTransform) < 0;
 
     // The sphere the shadow test takes: the dynamic's box, in the holder's space, under the holder's transform.
     const { vec3_0, vec3_1 } = CjsSpaceInteriorDynamicRenderable.scratch, sphere = this._worldBoundingSphere;
-    if (dynamic.GetWorldBoundingBox(vec3_0, vec3_1))
+    if (this.dynamic.GetWorldBoundingBox(vec3_0, vec3_1))
     {
       sph3.fromBounds(sphere, vec3_0, vec3_1);
-      sph3.transformMat4(sphere, sphere, parentTransform);
+      sph3.transformMat4(sphere, sphere, this._parentTransform);
     }
     else sphere[3] = 0;
   }
@@ -412,7 +449,9 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
   GetPerObjectData(_accumulator)
   {
     const dynamic = this.dynamic;
-    return dynamic.visualModel && dynamic.DoDisplay() ? this._perObjectData : null;
+    if (!dynamic.visualModel || !dynamic.DoDisplay()) return null;
+    this._TakePose();
+    return this._perObjectData;
   }
 
   /**
@@ -435,6 +474,7 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
   GetSortValue()
   {
     const scratch = CjsSpaceInteriorDynamicRenderable.scratch, vec3_0 = scratch.vec3_0;
+    this._TakePose();
     mat4.getTranslation(vec3_0, this._perObjectData.worldTransform);
     return vec3.distance(Tr2Renderer.GetViewPosition(), vec3_0);
   }
@@ -529,6 +569,7 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
     if (this._owner === null) return false;
     if (renderReason === Tr2RenderReason.TR2RENDERREASON_REFLECTION) return false;
 
+    this._TakePose();
     const sphere = this._worldBoundingSphere;
     if (sphere[3] <= 0) return false;
 

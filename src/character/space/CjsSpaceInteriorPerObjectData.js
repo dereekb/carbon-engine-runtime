@@ -17,7 +17,7 @@ import { TR2_MAX_BONES_PER_MESHAREA } from "../trinity/trinityCore/Tr2PerObjectD
  * transform at 423. The last frame's pair feeds the velocity map.
  *
  * Its renderable advances it once per update, so the depth, opaque, transparent and pick passes of a frame see the
- * same pair of poses, and copies in the SH lighting the holder received, as `EveSwarmRenderable` copies its swarm's.
+ * same pair of poses, takes this frame's again when the first of them asks (`Retake`), and copies in the SH lighting the holder received, as `EveSwarmRenderable` copies its swarm's.
  *
  * Modelled on: Tr2PerObjectDataSkinned (trinity/trinity/Tr2PerObjectData.h:100-150)
  * Modelled on: EveSwarmRenderable::SetShaderData (trinity/trinity/Eve/SpaceObject/EveSwarm.cpp:135-152)
@@ -58,6 +58,9 @@ export class CjsSpaceInteriorPerObjectData extends Tr2PerObjectData
   /** The character's palette the copies were taken from; a different one is a new rig. */
   _sourcePalette = null;
 
+  /** Ours: whether both frames were started from one pose at the last update, so a later take starts both again. */
+  _isSeeded = false;
+
   /**
    * Forgets the poses, so the next update seeds both frames from the current one.
    * @returns {void}
@@ -89,13 +92,40 @@ export class CjsSpaceInteriorPerObjectData extends Tr2PerObjectData
       this.jointTransforms = palette.slice(); // alloc: once per rig, sized to its palette
       this.jointTransformsLast = palette.slice(); // alloc: once per rig, sized to its palette
       mat4.copy(this.worldTransformLast, this.worldTransform);
+      this._isSeeded = true;
       return;
     }
 
+    this._isSeeded = false;
     const next = this.jointTransformsLast;
     this.jointTransformsLast = this.jointTransforms;
     this.jointTransforms = next;
     next.set(palette);
+  }
+
+  /**
+   * Ours: takes this frame's world and palette again, for a host that places its character after the update; last
+   * frame's stay. Where the update started both frames from one pose, both start from the one taken now, so a character
+   * placed in its first frame has not moved.
+   *
+   * @param {mat4} parentTransform The holder's world transform.
+   * @param {mat4} skinningTransform The character's skinning transform, in the holder's space.
+   * @param {Float32Array} palette The character's joint palette, twelve floats a joint.
+   * @returns {void}
+   */
+  Retake(parentTransform, skinningTransform, palette)
+  {
+    if (this._sourcePalette !== palette)
+    {
+      this.Update(parentTransform, skinningTransform, palette);
+      return;
+    }
+
+    mat4.multiply(this.worldTransform, parentTransform, skinningTransform);
+    this.jointTransforms.set(palette);
+    if (!this._isSeeded) return;
+    mat4.copy(this.worldTransformLast, this.worldTransform);
+    this.jointTransformsLast.set(palette);
   }
 
   /**
