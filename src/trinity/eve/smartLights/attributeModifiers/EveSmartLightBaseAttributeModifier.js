@@ -8,6 +8,19 @@ import { type } from "#schema";
 import { INotify } from "#blue";
 import { LifeTimeFormulas } from "./enums.js";
 
+/**
+ * Ours: power-curve exponents for authored m_crossFadeCurve values, each the m_crossFadeIntensity the same nodes had in
+ * build 3682781. The .black files of build 3857798 author two values: 1 on 8 modifiers (6 had 2, two had 1.8726) and 5
+ * on 46 (43 had 9.0288, two ControllerVariableListeners had 7, one is new).
+ */
+const CROSS_FADE_CURVE_EXPONENTS = new Map([ [ 1, 2 ], [ 5, Math.fround(9.0288) ] ]);
+
+/** The exponent a modifier's crossfade position is raised to: its authored curve's, else crossFadeIntensity. */
+function crossFadeExponent(modifier)
+{
+  return CROSS_FADE_CURVE_EXPONENTS.get(modifier.crossFadeCurve) ?? modifier.crossFadeIntensity;
+}
+
 /** Owns common smart-light activation state and a nominal modifier contract whose optional colour and controller hooks default to no-ops while required update and attribute-processing methods throw until a concrete modifier implements them. */
 @be.define({
   name: "EveSmartLightBaseAttributeModifier",
@@ -29,7 +42,7 @@ import { LifeTimeFormulas } from "./enums.js";
     [ be.ATTR, "crossFadeIntensity", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "activationValue", be.READ ],
     [ be.ATTR, "finalAttributeMultiplier", be.READ ],
-    // Content compatibility extension, absent from public Carbon; see the no-op field below.
+    // Content compatibility extension, absent from public Carbon: EVE build 3698585's crossFadeIntensity (see the field below).
     [ be.ATTR, "crossFadeCurve", be.READWRITE | be.PERSIST ]
   ]
 })
@@ -65,10 +78,13 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
   crossFadeIntensity = 1;
 
   /**
-   * Stores a field present in smart-light content but absent from the public Carbon header and exposure block.
-   * Its meaning is unknown; this field has no effect on runtime crossfading.
+   * m_crossFadeCurve (int) [READWRITE, PERSIST]
    *
-   * @adapted Persisted int32 compatibility field retained for content reads and writes; not Carbon parity.
+   * EVE builds from 3698585 on author this in place of m_crossFadeIntensity: a field absent from the public Carbon
+   * header and exposure block. Carbon's curve enum is not known here: a value in CROSS_FADE_CURVE_EXPONENTS keeps the
+   * power curve its intensity gave; 0 (unwritten) and any other value use crossFadeIntensity, which older builds author.
+   *
+   * @adapted EVE build 3698585's field, newer than the Carbon source; its curves 1 and 5 drive the crossfade exponent.
    * @type {number}
    */
   @type.int32
@@ -153,7 +169,8 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
    * (unmapped) position (EveSmartLightBaseAttributeModifier.cpp:35-48).
    *
    * @carbon
-   * @adapted the graph root's OnModified dispatches to this per-member body.
+   * @adapted the graph root's OnModified dispatches to this per-member body, and the exponent comes through
+   *   crossFadeExponent, for EVE build 3698585's m_crossFadeCurve.
    * @renamed OnModified the graph root's OnModified calls this body once per changed member.
    * @param {string} propertyName The changed member's name; only "active" is handled.
    * @returns {boolean} Always true.
@@ -163,9 +180,10 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
     if (IsMatch(propertyName, "active"))
     {
       this._isChangingActivation = true;
-      if (this.crossFadeIntensity > 0)
+      const exponent = crossFadeExponent(this);
+      if (exponent > 0)
       {
-        this._activationValuePreMapped = Math.pow(this._activationValuePreMapped, 1 / this.crossFadeIntensity);
+        this._activationValuePreMapped = Math.pow(this._activationValuePreMapped, 1 / exponent);
       }
       this.ResetPlayTime(this.active);
     }
@@ -202,11 +220,12 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
    *
    * @implemented
    * @carbon
+   * @adapted the exponent comes through crossFadeExponent, for EVE build 3698585's m_crossFadeCurve.
    */
   MapActivationValue()
   {
     const scaleValue = this.active ? this._activationValuePreMapped : 1 - this._activationValuePreMapped;
-    const mapped = Math.pow(scaleValue, this.crossFadeIntensity);
+    const mapped = Math.pow(scaleValue, crossFadeExponent(this));
     this.activationValue = this.active ? mapped : 1 - mapped;
   }
 
@@ -217,6 +236,7 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
    *
    * @implemented
    * @carbon
+   * @adapted the delay comes through _GetActivationDelay, for EVE build 3698585's rename.
    * @param {number} parentActivationMultiplier The parent's activation multiplier, folded into the final strength.
    * @param {number} deltaTime The frame delta in seconds.
    */
@@ -224,7 +244,7 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
   {
     if (this._isChangingActivation)
     {
-      const activationTime = this._lastActivationTimeStamp + this.delayedActivation;
+      const activationTime = this._lastActivationTimeStamp + this._GetActivationDelay();
       if (this.playTime < activationTime && this.active)
       {
         if (parentActivationMultiplier > 0)
@@ -270,6 +290,16 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
     {
       this.playTime += deltaTime;
     }
+  }
+
+  /**
+   * Ours: the seconds an activation waits. Color overrides it: EVE build 3698585 renamed the field there.
+   *
+   * @returns {number} The delay.
+   */
+  _GetActivationDelay()
+  {
+    return this.delayedActivation;
   }
 
   /**

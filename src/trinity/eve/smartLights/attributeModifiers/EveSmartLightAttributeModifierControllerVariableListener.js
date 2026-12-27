@@ -29,7 +29,7 @@ import { EveSmartLightAttributeModifierBucket } from "./EveSmartLightAttributeMo
     [ be.ATTR, "crossFadeIntensity", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "activationValue", be.READ ],
     [ be.ATTR, "finalAttributeMultiplier", be.READ ],
-    // Content compatibility extension, absent from public Carbon; the field is the base's no-op crossFadeCurve.
+    // Content compatibility extension, absent from public Carbon; the base's crossFadeCurve, which picks the crossfade exponent.
     [ be.ATTR, "crossFadeCurve", be.READWRITE | be.PERSIST ]
   ]
 })
