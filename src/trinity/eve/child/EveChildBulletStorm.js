@@ -36,7 +36,8 @@ const INSTANCE_STRIDE = 40;
 /** Locator-driven bullet-storm child: instances, target blobs, and the clip-sphere state machine. */
 @be.define({
   notOwned: [
-    "sourceObject"
+    "sourceObject",
+    "targetObjects"
   ],
   name: "EveChildBulletStorm",
   // EveChildBulletStorm.h:36-41: the C++ base list, in Carbon's order.
