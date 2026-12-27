@@ -685,15 +685,13 @@ export class TriTextureRes extends BlueAsyncRes
       images.set(path, resourceManager.GetResource(path, { ex }));
     }
 
-    // Carbon's m_pipelineFence: wait for every input, whatever became of it.
-    await Promise.allSettled([ ...images.values() ].filter(Boolean).map(image => blueService.resMan.Ready(image)));
-
-    // Carbon: it->second && it->second->IsGood() ? &it->second->GetBitmap() : nullptr
+    // Carbon's m_pipelineFence: wait for every input, whatever became of it. Ours: each is read as it arrives, and
+    // one whose bitmap was let go is waited for again (_readPipelineInput).
+    const bitmaps = await Promise.all([ ...images.values() ].map(image => TriTextureRes._readPipelineInput(image)));
     const inputs = new Map();
+    let index = 0;
 
-    for (const [ path, image ] of images) {
-      inputs.set(path, image && image.IsGood() ? image.GetBitmap() : null);
-    }
+    for (const path of images.keys()) inputs.set(path, bitmaps[index++]);
 
     let result = new HostBitmap();
     const executed = await pipeline.Execute(result, inputs);
@@ -717,6 +715,27 @@ export class TriTextureRes extends BlueAsyncRes
       if (blueService.resMan._IsResourceLoadCurrent(this, attempt)) blueService.resMan._FailResourceLoad(this, error);
       return false;
     }
+  }
+
+  /**
+   * Ours: one recipe input's bitmap once the input has settled, or null when it did not load. Carbon reads every input
+   * after its fence (it->second && it->second->IsGood() ? &it->second->GetBitmap() : nullptr) and always finds the
+   * bitmap, since it keeps m_loadedBitmap. Under textureCpuDataMode ON_REQUEST a texture that was drawn has let its
+   * bitmap go: GetBitmap answers null and loads it again, for this recipe or for another that reads the same texture,
+   * so that load is waited for too. The bitmap is taken as soon as it is there, because a draw may let it go while the
+   * recipe's other inputs still load.
+   *
+   * @param {Tr2ImageRes|TriTextureRes|null} image The input's resource, or null when there is none.
+   * @returns {Promise<import("#imageio").HostBitmap|null>} The bitmap, or null.
+   */
+  static async _readPipelineInput(image)
+  {
+    if (!image) return null;
+    await Promise.allSettled([ blueService.resMan.Ready(image) ]);
+    const bitmap = image.IsGood() ? image.GetBitmap() : null;
+    if (bitmap || !image.IsLoading()) return bitmap;
+    await Promise.allSettled([ blueService.resMan.Ready(image) ]);
+    return image.IsGood() ? image.GetBitmap() : null;
   }
 
   /**
