@@ -84,26 +84,26 @@ SetVSOutput SetVS( SetVSInput input )
     float3 bitangent;
     UnpackTangentsLegacy( input.packedTangent, normal, tangent, bitangent );
 
-    float4 world = mul( PerObjectVS.worldTransform, float4( input.position, 1.0 ) );
+    float4 world = mul( float4( input.position, 1.0 ), PerObjectVS.worldTransform );
     float3 toEye = ExtractEyePosFromViewMatrix( PerFrameVS.ViewInverseTransposeMat ) - world.xyz;
     float distance = length( toEye );
 
     SetVSOutput output;
     output.position = mul( float4( world.xyz, 1.0 ), PerFrameVS.ViewProjectionMat );
     output.texCoord = input.texCoord;
-    output.normal = mul( (float3x3)PerObjectVS.worldTransform, normal );
-    output.tangent = mul( (float3x3)PerObjectVS.worldTransform, tangent );
-    output.bitangent = mul( (float3x3)PerObjectVS.worldTransform, bitangent );
+    output.normal = mul( normal, (float3x3)PerObjectVS.worldTransform );
+    output.tangent = mul( tangent, (float3x3)PerObjectVS.worldTransform );
+    output.bitangent = mul( bitangent, (float3x3)PerObjectVS.worldTransform );
     output.eyeOffset = float4( toEye / distance, distance );
     output.worldPosition = world.xyz;
-    float4 last = mul( PerObjectVS.worldTransformLast, float4( input.position, 1.0 ) );
+    float4 last = mul( float4( input.position, 1.0 ), PerObjectVS.worldTransformLast );
     output.lastClipPosition = mul( float4( last.xyz, 1.0 ), PerFrameVS.ViewProjectionLast );
     return output;
 }
 
 SetPositionVSOutput SetPositionVS( SetVSInput input )
 {
-    float4 world = mul( PerObjectVS.worldTransform, float4( input.position, 1.0 ) );
+    float4 world = mul( float4( input.position, 1.0 ), PerObjectVS.worldTransform );
     SetPositionVSOutput output;
     output.position = mul( float4( world.xyz, 1.0 ), PerFrameVS.ViewProjectionMat );
     return output;
