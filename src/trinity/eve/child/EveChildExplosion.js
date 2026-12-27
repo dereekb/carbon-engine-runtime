@@ -309,11 +309,27 @@ export class EveChildExplosion extends EveChildContainer
       this.UnRegisterComponents();
     }
     // Carbon's Clear drops each spawned copy's last holder (cpp:102); an object a member still holds stays.
-    this.objects.DestructAllItems();
+    const spawned = Array.from(this.objects);
+    this.objects.Clear();
+    for (let i = spawned.length - 1; i >= 0; i--) this._ReleaseSpawned(spawned[i]);
     this.isPlaying = false;
     this._sharedObjects.clear();
     this._globalExplosionInstances.length = 0;
     this.generatedGlobalExplosions = null;
+  }
+
+  /**
+   * Ours: hands over a child the `objects` list has let go, as the list's own DestructItem does, but with this explosion
+   * as its claims boundary. A spawned copy and all it owns belong to this explosion alone; what it shares, it shares
+   * with `localExplosionShared`. So the next pass checks the explosion alone, keeps what is still held, and no
+   * scene-wide claims walk is due. Carbon's smart pointer drops the copy at once.
+   *
+   * @param {object} child The child, already off the list.
+   * @returns {void}
+   */
+  _ReleaseSpawned(child)
+  {
+    BeClasses.graph.desMan.ReleaseChild(this.objects._GetRow(), child, this);
   }
 
   /**
@@ -349,7 +365,8 @@ export class EveChildExplosion extends EveChildContainer
             const object = this.objects[i];
             if (object !== this.generatedGlobalExplosions && object !== this.localExplosionShared)
             {
-              this.objects.DestructItem(object);
+              this.objects.Remove(i);
+              this._ReleaseSpawned(object);
             }
             else
             {
